@@ -192,11 +192,11 @@ model Chunk {
 }
 ```
 
-- **Prisma 7:** a URL do banco fica em `prisma.config.ts` (lida do `.env` com `dotenv`), não no schema. A conexão usa o adapter `@prisma/adapter-pg`, criado em `lib/db.ts`. O cliente é gerado em `lib/generated/prisma` pelo `pnpm install` (script `postinstall`) e não vai para o Git.
+- **Prisma 7:** a URL do banco fica em `prisma.config.ts` (lida do `.env` com `dotenv`), não no schema. A conexão usa o adapter `@prisma/adapter-pg`, criado em `lib/db/client.ts`. O cliente é gerado em `lib/generated/prisma` pelo `pnpm install` (script `postinstall`) e não vai para o Git.
 - Migrações: `pnpm db:migrate` aplica as pastas de `prisma/migrations/` no banco do `.env`.
 - `vector(768)`: o modelo `nomic-embed-text` gera vetores de 768 números.
 - `onDelete: Cascade`: apagar um documento apaga os trechos dele (RF05).
-- O Prisma não lê nem grava o tipo `vector` diretamente; essas operações usam `$executeRaw` e `$queryRaw`, isoladas em `lib/vector-store.ts`.
+- O Prisma não lê nem grava o tipo `vector` diretamente; essas operações usam `$executeRaw` e `$queryRaw`, isoladas em `lib/db/vector-store.ts`.
 - Um índice HNSW no campo `embedding` é criado por migração SQL manual (o Prisma não aceita índice HNSW no schema). Se um `prisma migrate dev` futuro gerar `DROP INDEX "chunk_embedding_idx"`, remover essa linha antes de aplicar:
   ```sql
   CREATE INDEX chunk_embedding_idx ON "Chunk" USING hnsw (embedding vector_cosine_ops);
@@ -273,20 +273,30 @@ arquivista/
 ├── app/
 │   ├── page.tsx                     # tela principal: documentos + chat
 │   └── api/
-│       ├── documents/route.ts       # POST e GET
-│       ├── documents/[id]/route.ts  # DELETE
-│       └── chat/route.ts            # POST com streaming
-├── components/                      # UploadArea, DocumentList, ChatPanel, SourceList
+│       ├── documents/route.ts       # POST (enviar) e GET (listar)
+│       ├── documents/[id]/route.ts  # DELETE (excluir)
+│       └── chat/route.ts            # POST (perguntar) com streaming
+├── components/
+│   ├── documents/                   # UploadArea, DocumentList
+│   └── chat/                        # ChatPanel, SourceList
 ├── lib/
-│   ├── env.ts                       # lê e valida o .env com Zod
-│   ├── db.ts                        # instância do Prisma
-│   ├── ollama.ts                    # embeddings e geração local
-│   ├── groq.ts                      # geração via Groq (opcional)
-│   ├── llm.ts                       # escolhe o provedor de respostas pelo .env
-│   ├── pdf.ts                       # extração de texto por página
-│   ├── chunker.ts                   # divisão em trechos
-│   ├── vector-store.ts              # SQL do pgvector
-│   └── prompt.ts                    # montagem do prompt
+│   ├── config/
+│   │   └── env.ts                   # lê e valida o .env com Zod
+│   ├── db/
+│   │   ├── client.ts                # instância do Prisma
+│   │   └── vector-store.ts          # SQL do pgvector (salvar e buscar vetores)
+│   ├── ai/
+│   │   ├── ollama.ts                # embeddings e geração local
+│   │   ├── groq.ts                  # geração via Groq
+│   │   └── provider.ts              # escolhe o provedor de respostas pelo .env
+│   ├── documents/
+│   │   ├── pdf.ts                   # extração de texto por página
+│   │   ├── chunker.ts               # divisão em trechos
+│   │   └── ingest.ts                # fluxo completo: PDF → trechos → banco
+│   ├── chat/
+│   │   ├── prompt.ts                # montagem do prompt com trechos numerados
+│   │   └── answer.ts                # fluxo completo: pergunta → busca → resposta
+│   └── generated/prisma/            # cliente gerado pelo Prisma (fora do Git)
 ├── prisma/
 │   ├── schema.prisma
 │   └── migrations/
