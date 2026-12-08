@@ -38,3 +38,40 @@ export async function insertChunks(documentId: string, chunks: ChunkToStore[]): 
 
   await db.$transaction(inserts);
 }
+
+export type SimilarChunk = {
+  chunkId: string;
+  documentId: string;
+  documentName: string;
+  page: number;
+  content: string;
+  similarity: number; // de 0 a 1: quanto mais perto de 1, mais parecido com a pergunta
+};
+
+export type SearchOptions = {
+  topK: number; // quantos trechos trazer, no máximo
+  minSimilarity: number; // trechos abaixo disso são descartados (RF09)
+  documentId?: string; // se informado, busca só nesse documento (RF08)
+};
+
+// Busca os trechos mais parecidos com a pergunta.
+// O operador `<=>` do pgvector calcula a distância de cosseno (0 = idênticos);
+// a similaridade é o contrário: 1 - distância.
+export async function searchSimilar(
+  embedding: number[],
+  { topK, minSimilarity, documentId }: SearchOptions,
+): Promise<SimilarChunk[]> {
+  const vector = toVectorLiteral(embedding);
+  const onlyDocument = documentId ? Prisma.sql`AND c."documentId" = ${documentId}` : Prisma.empty;
+
+  const rows = await db.$queryRaw<SimilarChunk[]>`
+    SELECT c."id" AS "chunkId", c."documentId", d."name" AS "documentName", c."page", c."content",
+           1 - (c."embedding" <=> ${vector}::vector) AS "similarity"
+    FROM "Chunk" c
+    JOIN "Document" d ON d."id" = c."documentId"
+    WHERE d."status" = 'READY' ${onlyDocument}
+    ORDER BY c."embedding" <=> ${vector}::vector
+    LIMIT ${topK}`;
+
+  return rows.filter((row) => row.similarity >= minSimilarity);
+}
