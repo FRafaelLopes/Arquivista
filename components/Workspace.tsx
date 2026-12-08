@@ -23,6 +23,7 @@ async function fetchDocuments(): Promise<DocumentItem[] | null> {
 export function Workspace() {
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const applyResult = useCallback((result: DocumentItem[] | null) => {
     if (result) setDocuments(result);
@@ -48,6 +49,10 @@ export function Workspace() {
     const timer = setInterval(() => void refresh(), POLL_INTERVAL_MS);
     return () => clearInterval(timer);
   }, [processing, refresh]);
+
+  // Documento escolhido para filtrar as perguntas (RF08). Só vale se ainda existir e estiver pronto.
+  const readyDocuments = documents.filter((document) => document.status === 'READY');
+  const selected = readyDocuments.find((document) => document.id === selectedId) ?? null;
 
   async function handleDelete(document: DocumentItem) {
     if (!window.confirm(`Excluir "${document.name}"? Os trechos dele também serão apagados.`)) {
@@ -77,10 +82,15 @@ export function Workspace() {
               {loadError}
             </p>
           )}
-          <DocumentList documents={documents} onDelete={handleDelete} />
+          <DocumentList
+            documents={documents}
+            selectedId={selected?.id ?? null}
+            onSelect={setSelectedId}
+            onDelete={handleDelete}
+          />
         </section>
       </aside>
-      <ChatPanel hasReadyDocuments={documents.some((document) => document.status === 'READY')} />
+      <ChatPanel documents={readyDocuments} selected={selected} onSelect={setSelectedId} />
     </div>
   );
 }

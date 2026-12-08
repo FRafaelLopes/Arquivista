@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import type { Source } from '@/lib/chat/answer';
+import type { DocumentItem } from '../documents/types';
 import { NOT_FOUND_ANSWER } from '@/lib/chat/prompt';
 import { ask } from './ask';
 import { SourceList } from './SourceList';
@@ -14,12 +15,15 @@ type Message = {
   question: string;
   answer: string;
   sources: Source[];
+  scope: string | null; // nome do documento filtrado, ou null para todos
   status: 'streaming' | 'done' | 'error';
   error?: string;
 };
 
 type Props = {
-  hasReadyDocuments: boolean;
+  documents: DocumentItem[]; // só os prontos
+  selected: DocumentItem | null; // filtro por documento (RF08)
+  onSelect: (id: string | null) => void;
 };
 
 const CITATION = /\[(\d+)\]/g;
@@ -69,7 +73,8 @@ function AnswerText({ message, onCite }: { message: Message; onCite: (number: nu
   );
 }
 
-export function ChatPanel({ hasReadyDocuments }: Props) {
+export function ChatPanel({ documents, selected, onSelect }: Props) {
+  const hasReadyDocuments = documents.length > 0;
   const [messages, setMessages] = useState<Message[]>([]);
   const [question, setQuestion] = useState('');
   const [openSource, setOpenSource] = useState<Record<number, number | null>>({});
@@ -96,12 +101,19 @@ export function ChatPanel({ hasReadyDocuments }: Props) {
     const id = Date.now();
     setMessages((list) => [
       ...list,
-      { id, question: text, answer: '', sources: [], status: 'streaming' },
+      {
+        id,
+        question: text,
+        answer: '',
+        sources: [],
+        scope: selected?.name ?? null,
+        status: 'streaming',
+      },
     ]);
     setQuestion('');
 
     try {
-      await ask(text, undefined, {
+      await ask(text, selected?.id, {
         onSources: (sources) => update(id, () => ({ sources })),
         onText: (piece) => update(id, (message) => ({ answer: message.answer + piece })),
       });
@@ -147,6 +159,9 @@ export function ChatPanel({ hasReadyDocuments }: Props) {
             <p className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-zinc-900 px-4 py-2 text-sm whitespace-pre-wrap text-white dark:bg-zinc-100 dark:text-zinc-900">
               {message.question}
             </p>
+            {message.scope && (
+              <p className="-mt-2 text-right text-xs text-zinc-500">só em {message.scope}</p>
+            )}
 
             <div className="max-w-[95%] text-sm leading-relaxed">
               {message.status === 'error' ? (
@@ -176,6 +191,23 @@ export function ChatPanel({ hasReadyDocuments }: Props) {
       </div>
 
       <form onSubmit={submit} className="border-t border-zinc-200 p-3 dark:border-zinc-800">
+        {hasReadyDocuments && (
+          <label className="mb-2 flex items-center gap-2 text-xs text-zinc-500">
+            Perguntar sobre
+            <select
+              value={selected?.id ?? ''}
+              onChange={(event) => onSelect(event.target.value || null)}
+              className="max-w-xs truncate rounded-md border border-zinc-300 bg-transparent px-2 py-1 text-xs text-zinc-900 dark:border-zinc-700 dark:text-zinc-100"
+            >
+              <option value="">Todos os documentos</option>
+              {documents.map((document) => (
+                <option key={document.id} value={document.id}>
+                  {document.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <div className="flex items-end gap-2">
           <textarea
             value={question}

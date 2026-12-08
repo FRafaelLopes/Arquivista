@@ -3,9 +3,12 @@
 import type { DocumentItem, DocumentStatus } from './types';
 
 // Lista dos documentos enviados: nome, páginas, status e data (RF04), com botão de excluir.
+// Clicar no nome de um documento pronto filtra as perguntas só para ele (RF08).
 
 type Props = {
   documents: DocumentItem[];
+  selectedId: string | null;
+  onSelect: (id: string | null) => void;
   onDelete: (document: DocumentItem) => void;
 };
 
@@ -30,7 +33,7 @@ function pages(count: number): string {
   return count === 1 ? '1 página' : `${count} páginas`;
 }
 
-export function DocumentList({ documents, onDelete }: Props) {
+export function DocumentList({ documents, selectedId, onSelect, onDelete }: Props) {
   if (documents.length === 0) {
     return (
       <p className="px-1 text-sm text-zinc-500">
@@ -43,15 +46,36 @@ export function DocumentList({ documents, onDelete }: Props) {
     <ul className="space-y-2">
       {documents.map((document) => {
         const status = STATUS[document.status];
+        const isSelected = document.id === selectedId;
         return (
           <li
             key={document.id}
-            className="group rounded-lg border border-zinc-200 px-3 py-2 dark:border-zinc-800"
+            className={`rounded-lg border px-3 py-2 ${
+              isSelected
+                ? 'border-zinc-900 ring-1 ring-zinc-900 dark:border-zinc-100 dark:ring-zinc-100'
+                : 'border-zinc-200 dark:border-zinc-800'
+            }`}
           >
             <div className="flex items-start justify-between gap-2">
-              <p className="min-w-0 truncate text-sm font-medium" title={document.name}>
-                {document.name}
-              </p>
+              {document.status === 'READY' ? (
+                <button
+                  type="button"
+                  onClick={() => onSelect(isSelected ? null : document.id)}
+                  aria-pressed={isSelected}
+                  title={
+                    isSelected
+                      ? 'Voltar a perguntar sobre todos'
+                      : 'Perguntar só sobre este documento'
+                  }
+                  className="min-w-0 truncate text-left text-sm font-medium hover:underline"
+                >
+                  {document.name}
+                </button>
+              ) : (
+                <p className="min-w-0 truncate text-sm font-medium" title={document.name}>
+                  {document.name}
+                </p>
+              )}
               <button
                 type="button"
                 onClick={() => onDelete(document)}
@@ -71,6 +95,9 @@ export function DocumentList({ documents, onDelete }: Props) {
               </span>
               {document.status === 'READY' && <span>{pages(document.pageCount)}</span>}
               <span>{dateFormat.format(new Date(document.createdAt))}</span>
+              {isSelected && (
+                <span className="font-medium text-zinc-900 dark:text-zinc-100">· Filtrando</span>
+              )}
             </div>
 
             {document.status === 'ERROR' && document.errorMessage && (
