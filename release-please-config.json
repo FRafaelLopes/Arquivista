@@ -15,7 +15,8 @@
   ],
   "packages": {
     ".": {
-      "package-name": "arquivista"
+      "package-name": "arquivista",
+      "initial-version": "0.1.0"
     }
   }
 }
