@@ -29,12 +29,12 @@ Coloque este arquivo na raiz do repositório `arquivista/`. Ele é a fonte de ve
 
 ## 2. Restrições
 
-| Restrição | Como a spec atende |
-| --- | --- |
-| Custo zero | IA roda local com Ollama; banco no plano gratuito do Neon; nenhuma API paga |
-| Sem Docker | Ollama instalado direto no sistema; banco na nuvem, sem servidor local |
+| Restrição                   | Como a spec atende                                                               |
+| --------------------------- | -------------------------------------------------------------------------------- |
+| Custo zero                  | IA roda local com Ollama; banco no plano gratuito do Neon; nenhuma API paga      |
+| Sem Docker                  | Ollama instalado direto no sistema; banco na nuvem, sem servidor local           |
 | Nível técnico em construção | Uma única aplicação Next.js (front e back juntos), escopo pequeno, etapas curtas |
-| Commits padronizados | Conventional Commits verificados automaticamente por commitlint + husky |
+| Commits padronizados        | Conventional Commits verificados automaticamente por commitlint + husky          |
 
 **Máquina mínima:** 8 GB de RAM (16 GB recomendado) e cerca de 4 GB livres em disco para os modelos. GPU não é obrigatória; sem ela as respostas só demoram mais.
 
@@ -82,20 +82,20 @@ Coloque este arquivo na raiz do repositório `arquivista/`. Ele é a fonte de ve
 
 Um requisito só está pronto quando o critério de aceite dele passa.
 
-| ID | Requisito | Critério de aceite |
-| --- | --- | --- |
-| RF01 | Enviar PDF | Arquivo .pdf de até 20 MB aparece na lista como "processando" e depois como "pronto" |
-| RF02 | Rejeitar arquivo inválido | Arquivo que não é PDF, ou maior que 20 MB, mostra mensagem de erro e não é salvo |
-| RF03 | PDF sem texto | PDF escaneado fica com status "erro" e a mensagem "PDF sem texto extraível" |
-| RF04 | Listar documentos | Lista mostra nome, número de páginas, status e data de envio |
-| RF05 | Excluir documento | Documento e todos os seus trechos somem do banco e da lista |
-| RF06 | Perguntar | Resposta começa a aparecer em até 30 s num PC sem GPU |
-| RF07 | Citar fonte | Toda resposta lista os trechos usados no formato "nome.pdf, p. 12" |
-| RF08 | Filtrar por documento | Com um documento selecionado, só trechos dele são usados |
-| RF09 | Sem resposta | Pergunta fora do conteúdo dos PDFs recebe "Não encontrei isso nos documentos enviados" |
-| RNF01 | Qualidade de código | `pnpm lint` e `pnpm test` passam no GitHub Actions a cada push |
-| RNF02 | Commits | Commit fora do padrão Conventional Commits é bloqueado localmente |
-| RNF03 | Configuração | Modelos, URL do Ollama e do banco ficam no `.env`; existe um `.env.example` |
+| ID    | Requisito                 | Critério de aceite                                                                     |
+| ----- | ------------------------- | -------------------------------------------------------------------------------------- |
+| RF01  | Enviar PDF                | Arquivo .pdf de até 20 MB aparece na lista como "processando" e depois como "pronto"   |
+| RF02  | Rejeitar arquivo inválido | Arquivo que não é PDF, ou maior que 20 MB, mostra mensagem de erro e não é salvo       |
+| RF03  | PDF sem texto             | PDF escaneado fica com status "erro" e a mensagem "PDF sem texto extraível"            |
+| RF04  | Listar documentos         | Lista mostra nome, número de páginas, status e data de envio                           |
+| RF05  | Excluir documento         | Documento e todos os seus trechos somem do banco e da lista                            |
+| RF06  | Perguntar                 | Resposta começa a aparecer em até 30 s num PC sem GPU                                  |
+| RF07  | Citar fonte               | Toda resposta lista os trechos usados no formato "nome.pdf, p. 12"                     |
+| RF08  | Filtrar por documento     | Com um documento selecionado, só trechos dele são usados                               |
+| RF09  | Sem resposta              | Pergunta fora do conteúdo dos PDFs recebe "Não encontrei isso nos documentos enviados" |
+| RNF01 | Qualidade de código       | `pnpm lint` e `pnpm test` passam no GitHub Actions a cada push                         |
+| RNF02 | Commits                   | Commit fora do padrão Conventional Commits é bloqueado localmente                      |
+| RNF03 | Configuração              | Modelos, URL do Ollama e do banco ficam no `.env`; existe um `.env.example`            |
 
 ---
 
@@ -123,20 +123,20 @@ Uma aplicação Next.js faz tudo: mostra as telas, recebe os PDFs e conversa com
 
 O navegador só fala com o Next.js; o Next.js chama o Ollama para gerar vetores e respostas e guarda tudo no Neon.
 
-| Camada | Ferramenta |
-| --- | --- |
-| Framework | Next.js (App Router) + TypeScript |
-| Interface | Tailwind CSS + shadcn/ui |
-| Banco | Neon Postgres (plano gratuito) + pgvector |
-| ORM | Prisma |
-| IA | Ollama com `llama3.2:3b` e `nomic-embed-text` |
-| Leitura de PDF | unpdf |
-| Validação | Zod |
-| Testes | Vitest |
-| Qualidade | ESLint + Prettier |
-| Commits | commitlint + husky + release-please |
-| Pacotes | pnpm |
-| CI | GitHub Actions |
+| Camada         | Ferramenta                                    |
+| -------------- | --------------------------------------------- |
+| Framework      | Next.js (App Router) + TypeScript             |
+| Interface      | Tailwind CSS + shadcn/ui                      |
+| Banco          | Neon Postgres (plano gratuito) + pgvector     |
+| ORM            | Prisma                                        |
+| IA             | Ollama com `llama3.2:3b` e `nomic-embed-text` |
+| Leitura de PDF | unpdf                                         |
+| Validação      | Zod                                           |
+| Testes         | Vitest                                        |
+| Qualidade      | ESLint + Prettier                             |
+| Commits        | commitlint + husky + release-please           |
+| Pacotes        | pnpm                                          |
+| CI             | GitHub Actions                                |
 
 ---
 
@@ -242,12 +242,12 @@ Os valores de trecho, quantidade e limite de similaridade são pontos de partida
 
 Route Handlers do Next.js em `app/api/`. Toda entrada é validada com Zod.
 
-| Método | Rota | Entrada | Resposta |
-| --- | --- | --- | --- |
-| POST | `/api/documents` | `multipart/form-data` com o campo `file` | `201` com o documento criado; `400` se inválido |
-| GET | `/api/documents` | — | `200` com a lista de documentos |
-| DELETE | `/api/documents/[id]` | id na URL | `204`; `404` se não existir |
-| POST | `/api/chat` | JSON `{ question, documentId? }` | Texto em streaming; fontes no cabeçalho `X-Sources` |
+| Método | Rota                  | Entrada                                  | Resposta                                            |
+| ------ | --------------------- | ---------------------------------------- | --------------------------------------------------- |
+| POST   | `/api/documents`      | `multipart/form-data` com o campo `file` | `201` com o documento criado; `400` se inválido     |
+| GET    | `/api/documents`      | —                                        | `200` com a lista de documentos                     |
+| DELETE | `/api/documents/[id]` | id na URL                                | `204`; `404` se não existir                         |
+| POST   | `/api/chat`           | JSON `{ question, documentId? }`         | Texto em streaming; fontes no cabeçalho `X-Sources` |
 
 **Erros:** sempre no formato `{ "error": "mensagem em português" }`. Se o Ollama estiver desligado, a rota de chat responde `503` com "Ollama não está rodando".
 
@@ -290,16 +290,16 @@ arquivista/
 
 Formato: `tipo(escopo): descrição no imperativo`, em português e com letra minúscula. O husky bloqueia commits fora do padrão.
 
-| Tipo | Quando usar | Exemplo |
-| --- | --- | --- |
-| feat | Funcionalidade nova | `feat(chat): adiciona streaming da resposta` |
-| fix | Correção de bug | `fix(pdf): ignora páginas sem texto` |
-| refactor | Muda o código sem mudar o comportamento | `refactor(db): isola queries vetoriais` |
-| test | Testes | `test(chunker): cobre sobreposição entre trechos` |
-| docs | Documentação | `docs(readme): adiciona GIF de demonstração` |
-| chore | Configuração e dependências | `chore(deps): atualiza prisma` |
-| ci | GitHub Actions | `ci: roda lint e testes no push` |
-| style | Formatação, sem mudar lógica | `style: aplica prettier` |
+| Tipo     | Quando usar                             | Exemplo                                           |
+| -------- | --------------------------------------- | ------------------------------------------------- |
+| feat     | Funcionalidade nova                     | `feat(chat): adiciona streaming da resposta`      |
+| fix      | Correção de bug                         | `fix(pdf): ignora páginas sem texto`              |
+| refactor | Muda o código sem mudar o comportamento | `refactor(db): isola queries vetoriais`           |
+| test     | Testes                                  | `test(chunker): cobre sobreposição entre trechos` |
+| docs     | Documentação                            | `docs(readme): adiciona GIF de demonstração`      |
+| chore    | Configuração e dependências             | `chore(deps): atualiza prisma`                    |
+| ci       | GitHub Actions                          | `ci: roda lint e testes no push`                  |
+| style    | Formatação, sem mudar lógica            | `style: aplica prettier`                          |
 
 **Escopos permitidos:** `app`, `chat`, `docs-api`, `pdf`, `chunker`, `db`, `ollama`, `ui`, `deps`.
 
@@ -394,7 +394,7 @@ export default config;
 
 ## 12. Decisões em aberto
 
-- [ ] Nome **Arquivista** (alternativas: *Consulta*, *DocTalk*)
+- [ ] Nome **Arquivista** (alternativas: _Consulta_, _DocTalk_)
 - [ ] Uma única aplicação Next.js, ou API separada em Fastify
 - [ ] Ollama local com `llama3.2:3b` e `nomic-embed-text`
 - [ ] Banco Neon gratuito, também em desenvolvimento
