@@ -136,7 +136,7 @@ O navegador só fala com o Next.js; o Next.js chama o Ollama para gerar vetores 
 | Framework      | Next.js (App Router) + TypeScript                                           |
 | Interface      | Tailwind CSS + shadcn/ui                                                    |
 | Banco          | Neon Postgres (plano gratuito) + pgvector                                   |
-| ORM            | Prisma                                                                      |
+| ORM            | Prisma 7 + `@prisma/adapter-pg`                                             |
 | IA             | Ollama com `llama3.2:3b` e `nomic-embed-text`; Groq opcional para respostas |
 | Leitura de PDF | unpdf                                                                       |
 | Validação      | Zod                                                                         |
@@ -154,13 +154,13 @@ Duas tabelas: `Document` guarda o PDF enviado e `Chunk` guarda cada trecho de te
 
 ```prisma
 generator client {
-  provider        = "prisma-client-js"
+  provider        = "prisma-client"
+  output          = "../lib/generated/prisma"
   previewFeatures = ["postgresqlExtensions"]
 }
 
 datasource db {
   provider   = "postgresql"
-  url        = env("DATABASE_URL")
   extensions = [vector]
 }
 
@@ -192,10 +192,12 @@ model Chunk {
 }
 ```
 
+- **Prisma 7:** a URL do banco fica em `prisma.config.ts` (lida do `.env` com `dotenv`), não no schema. A conexão usa o adapter `@prisma/adapter-pg`, criado em `lib/db.ts`. O cliente é gerado em `lib/generated/prisma` pelo `pnpm install` (script `postinstall`) e não vai para o Git.
+- Migrações: `pnpm db:migrate` aplica as pastas de `prisma/migrations/` no banco do `.env`.
 - `vector(768)`: o modelo `nomic-embed-text` gera vetores de 768 números.
 - `onDelete: Cascade`: apagar um documento apaga os trechos dele (RF05).
 - O Prisma não lê nem grava o tipo `vector` diretamente; essas operações usam `$executeRaw` e `$queryRaw`, isoladas em `lib/vector-store.ts`.
-- Um índice HNSW no campo `embedding` é criado por migração SQL manual:
+- Um índice HNSW no campo `embedding` é criado por migração SQL manual (o Prisma não aceita índice HNSW no schema). Se um `prisma migrate dev` futuro gerar `DROP INDEX "chunk_embedding_idx"`, remover essa linha antes de aplicar:
   ```sql
   CREATE INDEX chunk_embedding_idx ON "Chunk" USING hnsw (embedding vector_cosine_ops);
   ```
@@ -380,9 +382,9 @@ export default config;
 
 **Etapa 2 — Banco de dados**
 
-- [ ] `chore(db): adiciona prisma e conexão com neon`
-- [ ] `feat(db): cria schema de documentos e trechos com pgvector`
-- [ ] `feat(db): cria índice hnsw para embeddings`
+- [x] `chore(db): adiciona prisma e conexão com neon`
+- [x] `feat(db): cria schema de documentos e trechos com pgvector`
+- [x] `feat(db): cria índice hnsw para embeddings`
 
 **Etapa 3 — Ollama e provedor de respostas**
 
