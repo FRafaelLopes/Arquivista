@@ -36,6 +36,7 @@ O projeto implementa **RAG** (_Retrieval-Augmented Generation_) de ponta a ponta
 - Respostas em streaming (aparecem enquanto são escritas), em português
 - Fontes clicáveis: cada `[1]` da resposta abre o trecho exato do PDF
 - Filtro para perguntar sobre um documento só ou sobre todos
+- Conversas salvas no banco: dá para voltar a uma conversa antiga, com as fontes, ou começar outra
 - "Não encontrei isso nos documentos enviados" quando a resposta não está nos PDFs, sem nem chamar a IA
 - Tema claro e escuro, seguindo o sistema
 
@@ -92,18 +93,19 @@ flowchart LR
 ```
 app/
 ├── page.tsx                 # tela principal
-└── api/                     # rotas: documents, chat, chunks
+└── api/                     # rotas: documents, chat, chunks, conversations
 components/
-├── Workspace.tsx            # junta a coluna de documentos e o chat
+├── Workspace.tsx            # junta a coluna da esquerda e o chat
 ├── documents/               # envio e lista de documentos
-└── chat/                    # painel de chat e fontes
+└── chat/                    # painel de chat, fontes e lista de conversas
 lib/
 ├── config/env.ts            # lê e valida o .env com Zod
 ├── db/                      # Prisma e SQL do pgvector
 ├── ai/                      # embeddings locais e cliente do Groq
 ├── documents/               # PDF → trechos → banco
-└── chat/                    # prompt e fluxo da pergunta
+└── chat/                    # prompt, fluxo da pergunta e conversas salvas
 prisma/                      # schema e migrações
+scripts/iniciar.mjs          # inicia tudo com um comando
 tests/                       # Vitest
 ```
 
@@ -118,15 +120,14 @@ tests/                       # Vitest
 
 ### Passo a passo
 
-1. Clone o repositório e instale as dependências:
+1. Clone o repositório:
 
    ```bash
    git clone https://github.com/FRafaelLopes/Arquivista.git
    cd Arquivista
-   pnpm install
    ```
 
-2. Copie o arquivo de exemplo das variáveis de ambiente:
+2. Copie o arquivo de exemplo das variáveis de ambiente (o passo 5 também faz isso, se você esquecer):
 
    ```bash
    cp .env.example .env
@@ -136,22 +137,21 @@ tests/                       # Vitest
 
 4. No [Groq](https://console.groq.com/keys), crie uma chave (**Create API Key**) e cole em `GROQ_API_KEY`.
 
-5. Crie as tabelas no banco (a extensão pgvector é ativada pela própria migração):
+5. Inicie. No Windows, dê dois cliques em **`iniciar.cmd`**. Em qualquer sistema, rode:
 
    ```bash
-   pnpm db:migrate
+   pnpm iniciar
    ```
 
-6. Inicie a aplicação e abra http://localhost:3000:
+   O comando confere o `.env`, instala as dependências (só na primeira vez), cria ou atualiza as tabelas no banco, sobe a aplicação e abre http://localhost:3000 no navegador. Para encerrar, feche a janela ou aperte **Ctrl + C**.
 
-   ```bash
-   pnpm dev
-   ```
+   Se preferir fazer por partes: `pnpm install`, depois `pnpm db:migrate` e por fim `pnpm dev`.
 
 ### Scripts
 
 | Comando                     | O que faz                                    |
 | --------------------------- | -------------------------------------------- |
+| `pnpm iniciar`              | Confere tudo, inicia e abre o navegador      |
 | `pnpm dev`                  | Inicia em modo de desenvolvimento            |
 | `pnpm build` / `pnpm start` | Gera e roda a versão de produção             |
 | `pnpm test`                 | Roda os testes (não usam banco nem internet) |
@@ -177,7 +177,9 @@ tests/                       # Vitest
 
 **5. Quando a resposta não está nos documentos**, o Arquivista responde "Não encontrei isso nos documentos enviados." em vez de inventar. Na imagem acima, o prazo de inscrição existe no edital, mas o filtro está no manual da cafeteira.
 
-**6. Exclua o que não precisa mais.** O botão **Excluir** de cada documento apaga o PDF e todos os trechos dele do banco.
+**6. Volte a uma conversa.** Cada conversa é salva sozinha e aparece em **Conversas**, com o título da primeira pergunta. Clique numa delas para ver de novo as perguntas, as respostas e as fontes, e continuar perguntando. **+ Nova conversa** começa outra do zero.
+
+**7. Exclua o que não precisa mais.** O botão **Excluir** de cada documento apaga o PDF e todos os trechos dele do banco. O de cada conversa apaga só a conversa. Se o documento de uma conversa antiga for excluído, as fontes continuam listadas, mas o trecho não abre mais.
 
 ## Privacidade
 
@@ -186,9 +188,9 @@ Os PDFs e os vetores ficam no seu banco Neon. Os trechos usados em cada pergunta
 ## Limitações e próximos passos
 
 - PDFs escaneados (só imagem) não são lidos; precisariam de OCR
-- Sem login: todos os documentos ficam visíveis para quem usa a aplicação
-- A conversa não é salva; some ao recarregar a página
-- Possíveis melhorias: OCR, outros formatos (DOCX, TXT), histórico de conversas, modo 100% offline com um modelo de linguagem local
+- Sem login: documentos e conversas ficam visíveis para quem usa a aplicação. O login faz sentido junto com uma hospedagem online
+- Cada pergunta é respondida sozinha: a IA não lê as perguntas anteriores da conversa
+- Possíveis melhorias: OCR, outros formatos (DOCX, TXT), perguntas de acompanhamento na mesma conversa, login, modo 100% offline com um modelo de linguagem local
 
 ---
 

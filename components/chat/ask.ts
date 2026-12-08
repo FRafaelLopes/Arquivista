@@ -1,22 +1,25 @@
 import type { Source } from '@/lib/chat/answer';
 
 // Envia a pergunta para POST /api/chat e lê a resposta aos pedaços (streaming).
-// As fontes chegam antes do texto, no cabeçalho X-Sources.
+// As fontes chegam antes do texto, no cabeçalho X-Sources, e o id da conversa
+// (nova ou a mesma) no cabeçalho X-Conversation-Id.
 
 type Handlers = {
-  onSources: (sources: Source[]) => void;
+  onStart: (info: { sources: Source[]; conversationId: string | null }) => void;
   onText: (piece: string) => void;
 };
 
-export async function ask(
-  question: string,
-  documentId: string | undefined,
-  { onSources, onText }: Handlers,
-): Promise<void> {
+type Request = {
+  question: string;
+  documentId?: string;
+  conversationId?: string;
+};
+
+export async function ask(request: Request, { onStart, onText }: Handlers): Promise<void> {
   const res = await fetch('/api/chat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ question, documentId }),
+    body: JSON.stringify(request),
   });
 
   if (!res.ok || !res.body) {
@@ -25,7 +28,10 @@ export async function ask(
   }
 
   const header = res.headers.get('X-Sources');
-  onSources(header ? JSON.parse(decodeURIComponent(header)) : []);
+  onStart({
+    sources: header ? JSON.parse(decodeURIComponent(header)) : [],
+    conversationId: res.headers.get('X-Conversation-Id'),
+  });
 
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
   for (;;) {

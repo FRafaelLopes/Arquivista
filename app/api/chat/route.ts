@@ -1,6 +1,13 @@
 import { z } from 'zod';
 import { GroqError } from '@/lib/ai/groq';
 import { answerQuestion } from '@/lib/chat/answer';
+import {
+  collectText,
+  conversationExists,
+  createConversation,
+  saveMessage,
+  scopeName,
+} from '@/lib/chat/conversations';
 
 const bodySchema = z.object({
   question: z
@@ -9,24 +16,40 @@ const bodySchema = z.object({
     .min(1, 'Escreva uma pergunta')
     .max(1000, 'A pergunta pode ter no máximo 1000 caracteres'),
   documentId: z.string().min(1).max(100).optional(),
+  conversationId: z.string().min(1).max(100).optional(), // sem ele, começa uma conversa nova
 });
 
 // POST /api/chat: responde à pergunta em streaming (o texto chega aos pedaços).
 // As fontes vão no cabeçalho X-Sources, como JSON codificado com encodeURIComponent,
 // porque cabeçalhos HTTP não aceitam acentos (ex.: "edição.pdf").
+// A conversa usada vai no cabeçalho X-Conversation-Id, e a resposta é salva quando termina.
 export async function POST(request: Request) {
   const parsed = bodySchema.safeParse(await request.json().catch(() => undefined));
   if (!parsed.success) {
     return Response.json({ error: parsed.error.issues[0].message }, { status: 400 });
   }
+  const { question, documentId } = parsed.data;
+
+  if (parsed.data.conversationId && !(await conversationExists(parsed.data.conversationId))) {
+    return Response.json({ error: 'Conversa não encontrada' }, { status: 404 });
+  }
 
   try {
-    const { sources, stream } = await answerQuestion(parsed.data.question, parsed.data.documentId);
+    const { sources, stream } = await answerQuestion(question, documentId);
 
-    return new Response(stream.pipeThrough(new TextEncoderStream()), {
+    // A conversa nova só é criada depois que o Groq respondeu, para não sobrar conversa vazia.
+    const conversationId = parsed.data.conversationId ?? (await createConversation(question)).id;
+    const scope = await scopeName(documentId);
+
+    const saved = stream.pipeThrough(
+      collectText((answer) => saveMessage(conversationId, { question, answer, sources, scope })),
+    );
+
+    return new Response(saved.pipeThrough(new TextEncoderStream()), {
       headers: {
         'Content-Type': 'text/plain; charset=utf-8',
         'X-Sources': encodeURIComponent(JSON.stringify(sources)),
+        'X-Conversation-Id': conversationId,
       },
     });
   } catch (error) {

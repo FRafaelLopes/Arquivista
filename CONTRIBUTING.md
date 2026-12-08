@@ -13,8 +13,10 @@ git switch -c feat/nome-da-mudanca   # ou fix/... para correções
 ## 2. Programe e confira localmente
 
 ```bash
-pnpm dev   # http://localhost:3000
+pnpm iniciar   # confere o .env, atualiza o banco, sobe em http://localhost:3000 e abre o navegador
 ```
+
+Também dá para rodar só `pnpm dev`.
 
 Antes de fazer o commit, rode as mesmas verificações do CI:
 
@@ -79,7 +81,8 @@ git branch -d feat/nome-da-mudanca
 
 ## Ideias para próximas versões
 
-- **Histórico da conversa:** permitir perguntas de acompanhamento.
+- **Perguntas de acompanhamento:** usar as perguntas anteriores da conversa salva como contexto.
+- **Login:** junto com a hospedagem online, separando documentos e conversas por pessoa.
 - **OCR para PDFs escaneados:** hoje esses arquivos dão erro de "PDF sem texto extraível".
 - **Perguntar a vários documentos de uma vez:** hoje o filtro aceita um documento ou todos.
 - **Renomear documentos.**
