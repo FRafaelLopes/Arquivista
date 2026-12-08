@@ -35,3 +35,29 @@ model Chunk {
 
   @@index([documentId])
 }
+
+// Conversa salva: aparece na lista "Conversas" com o título da primeira pergunta.
+model Conversation {
+  id        String    @id @default(cuid())
+  title     String
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  messages  Message[]
+
+  @@index([updatedAt])
+}
+
+// Uma pergunta e a resposta dela. As fontes ficam copiadas em JSON, para a
+// citação continuar aparecendo mesmo se o documento for excluído depois.
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  question       String
+  answer         String
+  sources        Json
+  scope          String? // nome do documento filtrado; vazio quando a pergunta foi sobre todos
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId, createdAt])
+}
