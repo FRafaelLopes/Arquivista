@@ -8,13 +8,11 @@
 * **app:** inicia o projeto com um comando só ([b548bf0](https://github.com/FRafaelLopes/Arquivista/commit/b548bf0a1ec7d97b411cf55324c32722c4e9fdf8))
 * **chat:** salva as respostas e cria rotas de conversas ([8a997cf](https://github.com/FRafaelLopes/Arquivista/commit/8a997cfe0d80f3a1e9b64bda42740d8773a149dc))
 * **db:** cria tabelas de conversas e mensagens ([59c883e](https://github.com/FRafaelLopes/Arquivista/commit/59c883ea313ff69b3d7bb15fe406c32dd1a4e7f3))
-* salva conversas e inicia o projeto com um comando ([84a9fa3](https://github.com/FRafaelLopes/Arquivista/commit/84a9fa34d1cb67d922910e8af8f4d04d6a4deabc))
 * **ui:** adiciona lista de conversas ([93a41d5](https://github.com/FRafaelLopes/Arquivista/commit/93a41d53f496785e700ae6654defb9b21450e8f4))
 
 
 ### Documentação
 
-* adiciona guia de contribuição ([ce7b161](https://github.com/FRafaelLopes/Arquivista/commit/ce7b16134087d9fd57649fd372900fbe0bb16154))
 * adiciona guia de contribuição ([a819de1](https://github.com/FRafaelLopes/Arquivista/commit/a819de17d11c602a6a850a2f1342f95f69134502))
 * descreve conversas salvas e o comando iniciar ([791a3a4](https://github.com/FRafaelLopes/Arquivista/commit/791a3a41e985b6b2bb32c59c0cd830d01a8f2cf3))
 
