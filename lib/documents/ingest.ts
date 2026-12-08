@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { embedDocuments } from '../ai/embeddings';
 import { getEnv } from '../config/env';
-import { db } from '../db/client';
+import { getDb } from '../db/client';
 import { insertChunks } from '../db/vector-store';
 import { chunkPages } from './chunker';
 import { extractPages, PdfWithoutTextError } from './pdf';
@@ -47,7 +47,7 @@ export async function readPdfUpload(value: unknown): Promise<PdfUpload> {
 }
 
 export function createDocument(name: string) {
-  return db.document.create({ data: { name } }); // começa com status PROCESSING
+  return getDb().document.create({ data: { name } }); // começa com status PROCESSING
 }
 
 // Roda depois que o navegador já recebeu a resposta, por isso não lança erros:
@@ -64,7 +64,7 @@ export async function processDocument(documentId: string, data: Uint8Array): Pro
       documentId,
       chunks.map((chunk, i) => ({ ...chunk, embedding: embeddings[i] })),
     );
-    await db.document.update({
+    await getDb().document.update({
       where: { id: documentId },
       data: { status: 'READY', pageCount },
     });
@@ -74,14 +74,17 @@ export async function processDocument(documentId: string, data: Uint8Array): Pro
     if (!(error instanceof PdfWithoutTextError)) console.error('Falha ao processar PDF', error);
 
     // updateMany não reclama se o documento foi excluído no meio do processamento.
-    await db.document
-      .updateMany({ where: { id: documentId }, data: { status: 'ERROR', errorMessage: message } })
+    await getDb()
+      .document.updateMany({
+        where: { id: documentId },
+        data: { status: 'ERROR', errorMessage: message },
+      })
       .catch((dbError) => console.error('Falha ao marcar documento com erro', dbError));
   }
 }
 
 export function listDocuments() {
-  return db.document.findMany({
+  return getDb().document.findMany({
     orderBy: { createdAt: 'desc' },
     select: {
       id: true,
@@ -97,6 +100,6 @@ export function listDocuments() {
 // Os trechos somem junto, pelo onDelete: Cascade do schema (RF05).
 // Devolve false se o documento não existia.
 export async function deleteDocument(id: string): Promise<boolean> {
-  const { count } = await db.document.deleteMany({ where: { id } });
+  const { count } = await getDb().document.deleteMany({ where: { id } });
   return count > 0;
 }

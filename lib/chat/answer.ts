@@ -1,7 +1,7 @@
 import { embedQuery } from '../ai/embeddings';
 import { streamChat } from '../ai/groq';
 import { getEnv } from '../config/env';
-import { db } from '../db/client';
+import { getDb } from '../db/client';
 import { searchSimilar, type SimilarChunk } from '../db/vector-store';
 import { buildMessages, formatCitation, NOT_FOUND_ANSWER } from './prompt';
 
@@ -84,7 +84,7 @@ export async function answerQuestion(
 
 // Texto completo de um trecho citado, para mostrar quando o usuário clica na fonte.
 export function getSourceExcerpt(chunkId: string) {
-  return db.chunk.findUnique({
+  return getDb().chunk.findUnique({
     where: { id: chunkId },
     select: { id: true, page: true, content: true, document: { select: { name: true } } },
   });

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Prisma } from '../generated/prisma/client';
-import { db } from './client';
+import { getDb } from './client';
 
 // O Prisma não sabe ler nem gravar o tipo `vector` do pgvector,
 // então as operações com vetores ficam aqui, escritas em SQL.
@@ -21,6 +21,7 @@ function toVectorLiteral(embedding: number[]): string {
 
 // Salva os trechos de um documento. Tudo numa transação: ou entram todos, ou nenhum.
 export async function insertChunks(documentId: string, chunks: ChunkToStore[]): Promise<void> {
+  const db = getDb();
   const inserts = [];
 
   for (let i = 0; i < chunks.length; i += INSERT_BATCH_SIZE) {
@@ -61,6 +62,7 @@ export async function searchSimilar(
   embedding: number[],
   { topK, minSimilarity, documentId }: SearchOptions,
 ): Promise<SimilarChunk[]> {
+  const db = getDb();
   const vector = toVectorLiteral(embedding);
   const onlyDocument = documentId ? Prisma.sql`AND c."documentId" = ${documentId}` : Prisma.empty;
 

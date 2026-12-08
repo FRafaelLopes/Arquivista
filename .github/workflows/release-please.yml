@@ -1,0 +1,18 @@
+name: Release
+
+# A cada push na main, o release-please lê os commits (Conventional Commits) e
+# mantém aberto um pull request "chore: release X.Y.Z" com o CHANGELOG.md e a
+# nova versão. Fazer o merge desse PR cria a tag e a release no GitHub.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: googleapis/release-please-action@v5
