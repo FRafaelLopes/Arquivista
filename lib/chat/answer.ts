@@ -1,6 +1,7 @@
 import { embedQuery } from '../ai/embeddings';
 import { streamChat } from '../ai/groq';
 import { getEnv } from '../config/env';
+import { db } from '../db/client';
 import { searchSimilar, type SimilarChunk } from '../db/vector-store';
 import { buildMessages, formatCitation, NOT_FOUND_ANSWER } from './prompt';
 
@@ -10,6 +11,7 @@ import { buildMessages, formatCitation, NOT_FOUND_ANSWER } from './prompt';
 // Fonte enviada ao navegador para listar abaixo da resposta (RF07).
 export type Source = {
   number: number; // o mesmo [n] que o modelo usa na resposta
+  chunkId: string; // para buscar o texto do trecho em /api/chunks/:id
   documentId: string;
   documentName: string;
   page: number;
@@ -51,6 +53,7 @@ function normalizeCitations(): TransformStream<string, string> {
 function toSource(chunk: SimilarChunk, index: number): Source {
   return {
     number: index + 1,
+    chunkId: chunk.chunkId,
     documentId: chunk.documentId,
     documentName: chunk.documentName,
     page: chunk.page,
@@ -77,4 +80,12 @@ export async function answerQuestion(
 
   const stream = await deps.streamChat(buildMessages(question, chunks));
   return { sources: chunks.map(toSource), stream: stream.pipeThrough(normalizeCitations()) };
+}
+
+// Texto completo de um trecho citado, para mostrar quando o usuário clica na fonte.
+export function getSourceExcerpt(chunkId: string) {
+  return db.chunk.findUnique({
+    where: { id: chunkId },
+    select: { id: true, page: true, content: true, document: { select: { name: true } } },
+  });
 }

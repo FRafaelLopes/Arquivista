@@ -107,7 +107,7 @@ describe('answerQuestion', () => {
 
   it('com trechos, devolve a resposta do modelo e as fontes numeradas', async () => {
     const deps = fakeDeps(
-      [chunk(), chunk({ documentId: 'd2', documentName: 'manual.pdf', page: 1 })],
+      [chunk(), chunk({ chunkId: 'c2', documentId: 'd2', documentName: 'manual.pdf', page: 1 })],
       ['A taxa é R$ 85,00 ', '[1].'],
     );
 
@@ -117,6 +117,7 @@ describe('answerQuestion', () => {
     expect(sources).toEqual([
       {
         number: 1,
+        chunkId: 'c1',
         documentId: 'd1',
         documentName: 'edital.pdf',
         page: 3,
@@ -124,6 +125,7 @@ describe('answerQuestion', () => {
       },
       {
         number: 2,
+        chunkId: 'c2',
         documentId: 'd2',
         documentName: 'manual.pdf',
         page: 1,
