@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/FRafaelLopes/Arquivista/compare/v0.2.0...v0.2.1) (2026-12-08)
+
+
+### Documentação
+
+* orienta reinício do servidor e merge com rebase ([67d6085](https://github.com/FRafaelLopes/Arquivista/commit/67d6085ba8134cce2af043647b60db9f99314d2a))
+
 ## [0.2.0](https://github.com/FRafaelLopes/Arquivista/compare/v0.1.0...v0.2.0) (2026-12-08)
 
 
