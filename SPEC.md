@@ -134,7 +134,7 @@ O navegador só fala com o Next.js. O Next.js gera os vetores no próprio servid
 | Interface      | Tailwind CSS + shadcn/ui                                       |
 | Banco          | Neon Postgres (plano gratuito) + pgvector                      |
 | ORM            | Prisma 7 + `@prisma/adapter-pg`                                |
-| Respostas      | Groq (plano gratuito), modelo `llama-3.3-70b-versatile`        |
+| Respostas      | Groq (plano gratuito), modelo `openai/gpt-oss-120b`            |
 | Embeddings     | `@huggingface/transformers` com `nomic-embed-text-v1.5`, local |
 | Leitura de PDF | unpdf                                                          |
 | Validação      | Zod                                                            |
@@ -233,7 +233,7 @@ model Chunk {
 ```env
 DATABASE_URL="postgresql://usuario:senha@host.neon.tech/arquivista?sslmode=require"
 GROQ_API_KEY=""                # gratuita em https://console.groq.com
-GROQ_MODEL="llama-3.3-70b-versatile"
+GROQ_MODEL="openai/gpt-oss-120b"
 EMBED_MODEL="nomic-ai/nomic-embed-text-v1.5"
 CHUNK_SIZE=1000
 CHUNK_OVERLAP=200
@@ -399,10 +399,10 @@ export default config;
 
 **Etapa 4 — Ingestão**
 
-- [ ] `feat(pdf): extrai texto por página`
-- [ ] `feat(chunker): divide páginas em trechos com sobreposição`
-- [ ] `test(chunker): cobre tamanho e sobreposição dos trechos`
-- [ ] `feat(docs-api): cria rotas de envio, listagem e exclusão`
+- [x] `feat(pdf): extrai texto por página`
+- [x] `feat(chunker): divide páginas em trechos com sobreposição`
+- [x] `test(chunker): cobre tamanho e sobreposição dos trechos`
+- [x] `feat(docs-api): cria rotas de envio, listagem e exclusão`
 
 **Etapa 5 — Pergunta e resposta**
 

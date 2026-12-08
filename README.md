@@ -35,7 +35,7 @@ Custo zero: nenhuma API paga, sem Docker.
 - [x] Base do projeto
 - [x] Banco de dados
 - [x] Embeddings e respostas
-- [ ] Ingestão de PDFs
+- [x] Ingestão de PDFs
 - [ ] Pergunta e resposta
 - [ ] Interface
 - [ ] Publicação
