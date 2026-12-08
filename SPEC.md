@@ -399,10 +399,10 @@ export default config;
 
 **Etapa 4 — Ingestão**
 
-- [ ] `feat(pdf): extrai texto por página`
-- [ ] `feat(chunker): divide páginas em trechos com sobreposição`
-- [ ] `test(chunker): cobre tamanho e sobreposição dos trechos`
-- [ ] `feat(docs-api): cria rotas de envio, listagem e exclusão`
+- [x] `feat(pdf): extrai texto por página`
+- [x] `feat(chunker): divide páginas em trechos com sobreposição`
+- [x] `test(chunker): cobre tamanho e sobreposição dos trechos`
+- [x] `feat(docs-api): cria rotas de envio, listagem e exclusão`
 
 **Etapa 5 — Pergunta e resposta**
 
