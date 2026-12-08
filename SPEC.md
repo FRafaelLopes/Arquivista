@@ -1,6 +1,6 @@
 # Arquivista — Especificação do MVP
 
-> Chat que responde perguntas sobre PDFs enviados, sempre citando documento e página. Roda local, com IA local e custo zero (respostas pelo Groq gratuito são opcionais).
+> Chat que responde perguntas sobre PDFs enviados, sempre citando documento e página. Roda local e com custo zero: as respostas vêm do plano gratuito do Groq e os embeddings são gerados no próprio computador.
 
 ---
 
@@ -14,7 +14,7 @@ Coloque este arquivo na raiz do repositório `arquivista/`. Ele é a fonte de ve
 - Trabalhe uma etapa do Roadmap por vez, na ordem.
 - Cada mudança deve caber em um commit no padrão Conventional Commits descrito abaixo.
 - O desenvolvedor está aprendendo: explique em poucas linhas o que cada arquivo novo faz.
-- Restrições obrigatórias: **sem Docker**, **sem APIs pagas**, **custo zero**. A única API externa permitida é o Groq, no plano gratuito e opcional (seção 5).
+- Restrições obrigatórias: **sem Docker**, **sem APIs pagas**, **custo zero**. A única API externa permitida é o Groq, no plano gratuito (seção 5).
 
 ---
 
@@ -29,33 +29,28 @@ Coloque este arquivo na raiz do repositório `arquivista/`. Ele é a fonte de ve
 
 ## 2. Restrições
 
-| Restrição                   | Como a spec atende                                                                          |
-| --------------------------- | ------------------------------------------------------------------------------------------- |
-| Custo zero                  | IA roda local com Ollama (Groq gratuito opcional); banco gratuito no Neon; nenhuma API paga |
-| Sem Docker                  | Ollama instalado direto no sistema; banco na nuvem, sem servidor local                      |
-| Nível técnico em construção | Uma única aplicação Next.js (front e back juntos), escopo pequeno, etapas curtas            |
-| Commits padronizados        | Conventional Commits verificados automaticamente por commitlint + husky                     |
+| Restrição                   | Como a spec atende                                                               |
+| --------------------------- | -------------------------------------------------------------------------------- |
+| Custo zero                  | Respostas pelo plano gratuito do Groq; embeddings locais; banco gratuito no Neon |
+| Sem Docker                  | Nada para instalar além de Node.js e pnpm; banco na nuvem, sem servidor local    |
+| Nível técnico em construção | Uma única aplicação Next.js (front e back juntos), escopo pequeno, etapas curtas |
+| Commits padronizados        | Conventional Commits verificados automaticamente por commitlint + husky          |
 
-**Máquina mínima:** 8 GB de RAM (16 GB recomendado) e cerca de 4 GB livres em disco para os modelos. GPU não é obrigatória; sem ela as respostas só demoram mais.
+**Máquina mínima:** 8 GB de RAM e cerca de 500 MB livres em disco para o modelo de embeddings, que é baixado automaticamente no primeiro uso. GPU não é necessária.
 
-**Consequência:** como o Ollama não roda em hospedagens gratuitas, o projeto é local. A demonstração no GitHub será um tutorial de uso passo a passo no README, em vez de um link público.
+**Consequência:** o projeto roda local. A demonstração no GitHub será um tutorial de uso passo a passo no README, em vez de um link público.
 
 ### O que instalar
 
 - Node.js 20+
 - pnpm (`npm install -g pnpm`)
 - Git
-- Ollama (https://ollama.com), depois:
-  ```bash
-  ollama pull llama3.2:3b
-  ollama pull nomic-embed-text
-  ```
 
 ### Contas gratuitas
 
 - **GitHub:** repositório, Actions (CI), issues
 - **Neon:** Postgres com pgvector (rodar `CREATE EXTENSION vector;` no SQL Editor). Usar uma branch `dev` para desenvolvimento e a `main` para dados finais.
-- **Groq (opcional):** chave gratuita em https://console.groq.com, sem cartão. Só é usada com `LLM_PROVIDER=groq`.
+- **Groq:** chave gratuita em https://console.groq.com, sem cartão. Vai no `.env` como `GROQ_API_KEY`.
 
 ---
 
@@ -75,7 +70,8 @@ Coloque este arquivo na raiz do repositório `arquivista/`. Ele é a fonte de ve
 - PDFs escaneados (imagem), que exigiriam OCR
 - Outros formatos: DOCX, TXT, páginas web
 - Histórico de conversas salvo no banco
-- Deploy online com IA funcionando
+- Deploy online
+- Modo 100% offline, com respostas geradas por um modelo local (por exemplo, Ollama)
 
 ---
 
@@ -83,68 +79,70 @@ Coloque este arquivo na raiz do repositório `arquivista/`. Ele é a fonte de ve
 
 Um requisito só está pronto quando o critério de aceite dele passa.
 
-| ID    | Requisito                 | Critério de aceite                                                                                 |
-| ----- | ------------------------- | -------------------------------------------------------------------------------------------------- |
-| RF01  | Enviar PDF                | Arquivo .pdf de até 20 MB aparece na lista como "processando" e depois como "pronto"               |
-| RF02  | Rejeitar arquivo inválido | Arquivo que não é PDF, ou maior que 20 MB, mostra mensagem de erro e não é salvo                   |
-| RF03  | PDF sem texto             | PDF escaneado fica com status "erro" e a mensagem "PDF sem texto extraível"                        |
-| RF04  | Listar documentos         | Lista mostra nome, número de páginas, status e data de envio                                       |
-| RF05  | Excluir documento         | Documento e todos os seus trechos somem do banco e da lista                                        |
-| RF06  | Perguntar                 | Resposta começa a aparecer em até 30 s num PC sem GPU                                              |
-| RF07  | Citar fonte               | Toda resposta lista os trechos usados no formato "nome.pdf, p. 12"                                 |
-| RF08  | Filtrar por documento     | Com um documento selecionado, só trechos dele são usados                                           |
-| RF09  | Sem resposta              | Pergunta fora do conteúdo dos PDFs recebe "Não encontrei isso nos documentos enviados"             |
-| RNF01 | Qualidade de código       | `pnpm lint` e `pnpm test` passam no GitHub Actions a cada push                                     |
-| RNF02 | Commits                   | Commit fora do padrão Conventional Commits é bloqueado localmente                                  |
-| RNF03 | Configuração              | Provedor de respostas, modelos, URL do Ollama e do banco ficam no `.env`; existe um `.env.example` |
-| RNF04 | Provedor de respostas     | Trocar `LLM_PROVIDER` entre `ollama` e `groq` muda quem gera a resposta sem mudar código           |
+| ID    | Requisito                 | Critério de aceite                                                                                    |
+| ----- | ------------------------- | ----------------------------------------------------------------------------------------------------- |
+| RF01  | Enviar PDF                | Arquivo .pdf de até 20 MB aparece na lista como "processando" e depois como "pronto"                  |
+| RF02  | Rejeitar arquivo inválido | Arquivo que não é PDF, ou maior que 20 MB, mostra mensagem de erro e não é salvo                      |
+| RF03  | PDF sem texto             | PDF escaneado fica com status "erro" e a mensagem "PDF sem texto extraível"                           |
+| RF04  | Listar documentos         | Lista mostra nome, número de páginas, status e data de envio                                          |
+| RF05  | Excluir documento         | Documento e todos os seus trechos somem do banco e da lista                                           |
+| RF06  | Perguntar                 | Resposta começa a aparecer em até 30 s num PC sem GPU                                                 |
+| RF07  | Citar fonte               | Toda resposta lista os trechos usados no formato "nome.pdf, p. 12"                                    |
+| RF08  | Filtrar por documento     | Com um documento selecionado, só trechos dele são usados                                              |
+| RF09  | Sem resposta              | Pergunta fora do conteúdo dos PDFs recebe "Não encontrei isso nos documentos enviados"                |
+| RNF01 | Qualidade de código       | `pnpm lint` e `pnpm test` passam no GitHub Actions a cada push                                        |
+| RNF02 | Commits                   | Commit fora do padrão Conventional Commits é bloqueado localmente                                     |
+| RNF03 | Configuração              | Chave e modelo do Groq, modelo de embeddings e URL do banco ficam no `.env`; existe um `.env.example` |
+| RNF04 | Configuração inválida     | Com uma variável obrigatória faltando, a aplicação para com uma mensagem dizendo qual é               |
 
 ---
 
 ## 5. Stack e arquitetura
 
-Uma aplicação Next.js faz tudo: mostra as telas, recebe os PDFs e conversa com o Ollama e com o banco.
+Uma aplicação Next.js faz tudo: mostra as telas, recebe os PDFs, gera os embeddings e conversa com o Groq e com o banco.
 
 ```
-┌──────────────────────────── Seu computador ────────────────────────────┐
-│                                                                        │
-│  ┌──────────────┐  HTTP  ┌────────────────────┐       ┌──────────────┐ │
-│  │  Navegador   │ ─────► │ Next.js (servidor) │ ────► │    Ollama    │ │
-│  │ Envio de PDF │        │ Rotas em app/api   │       │ llama3.2:3b  │ │
-│  │ Chat c/ fonte│        │ Ingestão e busca   │       │ nomic-embed  │ │
-│  └──────────────┘        └─────────┬──────────┘       └──────────────┘ │
-│                                    │                                   │
-└────────────────────────────────────┼───────────────────────────────────┘
-                                     │ Prisma e SQL
-                          ┌──────────▼───────────┐
-                          │ Neon Postgres (nuvem)│
-                          │ Documentos e trechos │
-                          │ Busca vetorial       │
-                          └──────────────────────┘
+┌────────────── Seu computador ──────────────┐
+│                                            │
+│  ┌──────────────┐  HTTP  ┌───────────────┐ │  HTTPS  ┌──────────────────┐
+│  │  Navegador   │ ─────► │    Next.js    │ ──────► │   Groq (nuvem)   │
+│  │ Envio de PDF │        │ Rotas app/api │         │ gera as respostas│
+│  │ Chat c/ fonte│        │ + embeddings  │         └──────────────────┘
+│  └──────────────┘        └───────┬───────┘ │
+│                                  │         │
+└──────────────────────────────────┼─────────┘
+                                   │ Prisma e SQL
+                        ┌──────────▼───────────┐
+                        │ Neon Postgres (nuvem)│
+                        │ Documentos e trechos │
+                        │ Busca vetorial       │
+                        └──────────────────────┘
 ```
 
-O navegador só fala com o Next.js; o Next.js chama o Ollama para gerar vetores e respostas e guarda tudo no Neon.
+O navegador só fala com o Next.js. O Next.js gera os vetores no próprio servidor, guarda tudo no Neon e chama o Groq só para escrever a resposta.
 
-**Provedor de respostas (opcional):** com `LLM_PROVIDER=groq` no `.env`, as respostas passam a ser geradas pelo Groq (nuvem, plano gratuito, API compatível com OpenAI) em vez do `llama3.2:3b` local. Isso ajuda em PCs mais fracos. Os embeddings continuam sempre no Ollama (`nomic-embed-text` é leve), para que os vetores salvos no banco não dependam do provedor escolhido.
+**Embeddings locais:** o modelo `nomic-embed-text-v1.5` roda dentro do Next.js com a biblioteca `@huggingface/transformers`. Na primeira vez, ele é baixado automaticamente (cerca de 140 MB) e fica guardado em cache. Não há nada para instalar à parte.
 
-- Com Groq, os trechos dos PDFs usados em cada pergunta são enviados para fora do computador. Não use com documentos sigilosos.
+**Respostas pelo Groq:** o Groq é um serviço em nuvem com plano gratuito e API compatível com a da OpenAI. A chamada é feita com `fetch`, sem biblioteca extra.
+
+- Os trechos dos PDFs usados em cada pergunta são enviados para o Groq. Não use com documentos sigilosos.
 - O plano gratuito tem limite de requisições; ao estourar, o Groq responde `429` e a rota de chat repassa a mensagem de erro.
-- O padrão é `ollama`: o projeto continua funcionando 100% local e sem conta extra.
 
-| Camada         | Ferramenta                                                                  |
-| -------------- | --------------------------------------------------------------------------- |
-| Framework      | Next.js (App Router) + TypeScript                                           |
-| Interface      | Tailwind CSS + shadcn/ui                                                    |
-| Banco          | Neon Postgres (plano gratuito) + pgvector                                   |
-| ORM            | Prisma 7 + `@prisma/adapter-pg`                                             |
-| IA             | Ollama com `llama3.2:3b` e `nomic-embed-text`; Groq opcional para respostas |
-| Leitura de PDF | unpdf                                                                       |
-| Validação      | Zod                                                                         |
-| Testes         | Vitest                                                                      |
-| Qualidade      | ESLint + Prettier                                                           |
-| Commits        | commitlint + husky + release-please                                         |
-| Pacotes        | pnpm                                                                        |
-| CI             | GitHub Actions                                                              |
+| Camada         | Ferramenta                                                     |
+| -------------- | -------------------------------------------------------------- |
+| Framework      | Next.js (App Router) + TypeScript                              |
+| Interface      | Tailwind CSS + shadcn/ui                                       |
+| Banco          | Neon Postgres (plano gratuito) + pgvector                      |
+| ORM            | Prisma 7 + `@prisma/adapter-pg`                                |
+| Respostas      | Groq (plano gratuito), modelo `llama-3.3-70b-versatile`        |
+| Embeddings     | `@huggingface/transformers` com `nomic-embed-text-v1.5`, local |
+| Leitura de PDF | unpdf                                                          |
+| Validação      | Zod                                                            |
+| Testes         | Vitest                                                         |
+| Qualidade      | ESLint + Prettier                                              |
+| Commits        | commitlint + husky + release-please                            |
+| Pacotes        | pnpm                                                           |
+| CI             | GitHub Actions                                                 |
 
 ---
 
@@ -194,7 +192,7 @@ model Chunk {
 
 - **Prisma 7:** a URL do banco fica em `prisma.config.ts` (lida do `.env` com `dotenv`), não no schema. A conexão usa o adapter `@prisma/adapter-pg`, criado em `lib/db/client.ts`. O cliente é gerado em `lib/generated/prisma` pelo `pnpm install` (script `postinstall`) e não vai para o Git.
 - Migrações: `pnpm db:migrate` aplica as pastas de `prisma/migrations/` no banco do `.env`.
-- `vector(768)`: o modelo `nomic-embed-text` gera vetores de 768 números.
+- `vector(768)`: o modelo `nomic-embed-text-v1.5` gera vetores de 768 números.
 - `onDelete: Cascade`: apagar um documento apaga os trechos dele (RF05).
 - O Prisma não lê nem grava o tipo `vector` diretamente; essas operações usam `$executeRaw` e `$queryRaw`, isoladas em `lib/db/vector-store.ts`.
 - Um índice HNSW no campo `embedding` é criado por migração SQL manual (o Prisma não aceita índice HNSW no schema). Se um `prisma migrate dev` futuro gerar `DROP INDEX "chunk_embedding_idx"`, remover essa linha antes de aplicar:
@@ -212,7 +210,7 @@ model Chunk {
 2. Criar o `Document` com status `PROCESSING`.
 3. Extrair o texto página por página com `unpdf`. Sem texto, marcar `ERROR` (RF03).
 4. Dividir cada página em trechos de cerca de 1.000 caracteres, com 200 de sobreposição.
-5. Gerar o embedding de cada trecho no Ollama (`nomic-embed-text`).
+5. Gerar o embedding de cada trecho com `nomic-embed-text-v1.5`, no próprio servidor.
 6. Salvar os trechos com página e vetor; marcar o documento como `READY`.
 
 **Pergunta**
@@ -221,7 +219,7 @@ model Chunk {
 2. Buscar no pgvector os 5 trechos mais parecidos (distância de cosseno, operador `<=>`), filtrando por documento se houver seleção (RF08).
 3. Se nenhum trecho passar do limite de similaridade, responder "Não encontrei isso nos documentos enviados" sem chamar o LLM (RF09).
 4. Montar o prompt: instruções + trechos numerados [1] a [5] com nome e página + pergunta.
-5. Enviar ao provedor configurado (Ollama com `llama3.2:3b`, ou Groq) e transmitir a resposta em streaming.
+5. Enviar ao Groq e transmitir a resposta em streaming.
 6. Mostrar abaixo da resposta as fontes citadas (RF07).
 
 **Regras do prompt**
@@ -234,12 +232,9 @@ model Chunk {
 
 ```env
 DATABASE_URL="postgresql://usuario:senha@host.neon.tech/arquivista?sslmode=require"
-OLLAMA_URL="http://localhost:11434"
-CHAT_MODEL="llama3.2:3b"
-EMBED_MODEL="nomic-embed-text"
-LLM_PROVIDER="ollama"          # "ollama" (local) ou "groq" (nuvem, opcional)
-GROQ_API_KEY=""                # obrigatória só com LLM_PROVIDER="groq"
-GROQ_MODEL="llama-3.1-8b-instant"
+GROQ_API_KEY=""                # gratuita em https://console.groq.com
+GROQ_MODEL="llama-3.3-70b-versatile"
+EMBED_MODEL="nomic-ai/nomic-embed-text-v1.5"
 CHUNK_SIZE=1000
 CHUNK_OVERLAP=200
 TOP_K=5
@@ -262,7 +257,7 @@ Route Handlers do Next.js em `app/api/`. Toda entrada é validada com Zod.
 | DELETE | `/api/documents/[id]` | id na URL                                | `204`; `404` se não existir                         |
 | POST   | `/api/chat`           | JSON `{ question, documentId? }`         | Texto em streaming; fontes no cabeçalho `X-Sources` |
 
-**Erros:** sempre no formato `{ "error": "mensagem em português" }`. Se o Ollama estiver desligado, a rota de chat responde `503` com "Ollama não está rodando". Com Groq, falha de rede ou chave inválida responde `503` com "Groq indisponível", e limite estourado responde `429` com "Limite gratuito do Groq atingido, tente novamente em instantes".
+**Erros:** sempre no formato `{ "error": "mensagem em português" }`. Na rota de chat, falha de rede ou chave inválida do Groq responde `503` com "Groq indisponível", e limite estourado responde `429` com "Limite gratuito do Groq atingido, tente novamente em instantes".
 
 ---
 
@@ -286,9 +281,8 @@ arquivista/
 │   │   ├── client.ts                # instância do Prisma
 │   │   └── vector-store.ts          # SQL do pgvector (salvar e buscar vetores)
 │   ├── ai/
-│   │   ├── ollama.ts                # embeddings e geração local
-│   │   ├── groq.ts                  # geração via Groq
-│   │   └── provider.ts              # escolhe o provedor de respostas pelo .env
+│   │   ├── embeddings.ts            # transforma texto em vetor, localmente
+│   │   └── groq.ts                  # gera a resposta em streaming pelo Groq
 │   ├── documents/
 │   │   ├── pdf.ts                   # extração de texto por página
 │   │   ├── chunker.ts               # divisão em trechos
@@ -326,7 +320,7 @@ Formato: `tipo(escopo): descrição no imperativo`, em português e com letra mi
 | ci       | GitHub Actions                          | `ci: roda lint e testes no push`                  |
 | style    | Formatação, sem mudar lógica            | `style: aplica prettier`                          |
 
-**Escopos permitidos:** `app`, `chat`, `docs-api`, `pdf`, `chunker`, `db`, `ollama`, `llm`, `ui`, `deps`, `readme`, `spec`.
+**Escopos permitidos:** `app`, `chat`, `docs-api`, `pdf`, `chunker`, `db`, `ai`, `llm`, `ui`, `deps`, `readme`, `spec`.
 
 ### Configuração do commitlint + husky
 
@@ -354,7 +348,7 @@ const config: UserConfig = {
         'pdf',
         'chunker',
         'db',
-        'ollama',
+        'ai',
         'llm',
         'ui',
         'deps',
@@ -396,12 +390,12 @@ export default config;
 - [x] `feat(db): cria schema de documentos e trechos com pgvector`
 - [x] `feat(db): cria índice hnsw para embeddings`
 
-**Etapa 3 — Ollama e provedor de respostas**
+**Etapa 3 — Embeddings e respostas**
 
-- [ ] `feat(ollama): adiciona cliente com embeddings e geração`
 - [ ] `feat(app): valida variáveis de ambiente com zod`
-- [ ] `feat(llm): adiciona groq como provedor opcional de respostas`
-- [ ] `test(llm): cobre escolha do provedor e streaming`
+- [ ] `feat(ai): gera embeddings localmente com transformers.js`
+- [ ] `feat(llm): gera respostas em streaming pelo groq`
+- [ ] `test(llm): cobre leitura do streaming do groq`
 
 **Etapa 4 — Ingestão**
 
@@ -435,9 +429,9 @@ export default config;
 ## 12. Decisões em aberto
 
 - [ ] Nome **Arquivista** (alternativas: _Consulta_, _DocTalk_)
-- [ ] Uma única aplicação Next.js, ou API separada em Fastify
-- [ ] Ollama local com `llama3.2:3b` e `nomic-embed-text`
-- [x] Groq como provedor opcional de respostas (padrão continua Ollama)
+- [x] Uma única aplicação Next.js, com pastas organizadas por assunto
+- [x] Respostas pelo Groq (plano gratuito); Ollama removido do projeto
+- [x] Embeddings locais com `@huggingface/transformers` e `nomic-embed-text-v1.5`
 - [ ] Banco Neon gratuito, também em desenvolvimento
 - [ ] Escopo do MVP, incluindo o que ficou de fora
 - [ ] Commits em português
