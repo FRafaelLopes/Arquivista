@@ -1,0 +1,86 @@
+# Como contribuir
+
+Este guia mostra o caminho de uma mudança no Arquivista, do código até uma nova versão publicada. Para instalar e rodar o projeto pela primeira vez, veja o [README](README.md).
+
+## 1. Crie uma branch a partir do main atualizado
+
+```bash
+git switch main
+git pull
+git switch -c feat/nome-da-mudanca   # ou fix/... para correções
+```
+
+## 2. Programe e confira localmente
+
+```bash
+pnpm dev   # http://localhost:3000
+```
+
+Antes de fazer o commit, rode as mesmas verificações do CI:
+
+```bash
+pnpm lint
+pnpm format      # corrige a formatação
+pnpm typecheck
+pnpm test
+```
+
+## 3. Faça o commit no padrão Conventional Commits
+
+Formato: `tipo(escopo): descrição em minúsculas`, em português. O commitlint recusa mensagens fora do padrão.
+
+| Tipo       | Quando usar                     |
+| ---------- | ------------------------------- |
+| `feat`     | nova funcionalidade             |
+| `fix`      | correção de bug                 |
+| `docs`     | documentação                    |
+| `refactor` | mudança interna sem novo efeito |
+| `test`     | testes                          |
+| `chore`    | manutenção e configuração       |
+
+O escopo é opcional. Os escopos aceitos são `app`, `chat`, `docs-api`, `pdf`, `chunker`, `db`, `ai`, `llm`, `ui`, `deps`, `readme` e `spec`.
+
+```bash
+git add .
+git commit -m "feat(chat): mantém o histórico da conversa"
+```
+
+## 4. Envie e abra um pull request
+
+```bash
+git push -u origin feat/nome-da-mudanca
+```
+
+Abra o PR para `main` no GitHub e espere o CI ficar verde (lint, formatação, tipos, testes e build). Depois faça o merge.
+
+## 5. Publique a versão
+
+Depois do merge, o [release-please](https://github.com/googleapis/release-please) abre um PR chamado **"chore: release x.y.z"**:
+
+- um `fix` gera uma versão de correção (0.1.0 → 0.1.1);
+- um `feat` gera uma versão nova (0.1.0 → 0.2.0).
+
+Confira o `CHANGELOG.md` no PR e faça o merge. A tag e o release no GitHub são criados automaticamente.
+
+## 6. Limpe a branch
+
+```bash
+git switch main
+git pull
+git branch -d feat/nome-da-mudanca
+```
+
+## Cuidados
+
+- **Nunca envie o `.env`.** Ele guarda as chaves do Groq e do banco e já está no `.gitignore`.
+- **Mudanças no banco:** se você editar `prisma/schema.prisma`, gere a migration com `pnpm prisma migrate dev --name descricao` e inclua a pasta criada em `prisma/migrations/` no commit. O comando `pnpm db:migrate` só aplica migrations que já existem.
+- **Embeddings:** a coluna do banco é `vector(768)`. Se trocar o modelo, mantenha 768 dimensões ou crie uma migration nova. Os documentos já enviados precisam ser processados de novo.
+- **Custo zero:** o projeto usa apenas os planos gratuitos do Groq e do Neon. Não adicione serviços pagos.
+
+## Ideias para próximas versões
+
+- **Histórico da conversa:** permitir perguntas de acompanhamento.
+- **OCR para PDFs escaneados:** hoje esses arquivos dão erro de "PDF sem texto extraível".
+- **Perguntar a vários documentos de uma vez:** hoje o filtro aceita um documento ou todos.
+- **Renomear documentos.**
+- **Versão de celular:** como PWA. Hoje o layout já se adapta a telas pequenas.
