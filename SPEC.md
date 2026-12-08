@@ -133,7 +133,7 @@ O navegador só fala com o Next.js. O Next.js gera os vetores no próprio servid
 | Camada         | Ferramenta                                            |
 | -------------- | ----------------------------------------------------- |
 | Framework      | Next.js (App Router) + TypeScript                     |
-| Interface      | Tailwind CSS + shadcn/ui                              |
+| Interface      | Tailwind CSS (sem biblioteca de componentes)          |
 | Banco          | Neon Postgres (plano gratuito) + pgvector             |
 | ORM            | Prisma 7 + `@prisma/adapter-pg`                       |
 | Respostas      | Groq (plano gratuito), modelo `openai/gpt-oss-120b`   |
@@ -251,12 +251,15 @@ Os valores de trecho, quantidade e limite de similaridade são pontos de partida
 
 Route Handlers do Next.js em `app/api/`. Toda entrada é validada com Zod.
 
-| Método | Rota                  | Entrada                                  | Resposta                                            |
-| ------ | --------------------- | ---------------------------------------- | --------------------------------------------------- |
-| POST   | `/api/documents`      | `multipart/form-data` com o campo `file` | `201` com o documento criado; `400` se inválido     |
-| GET    | `/api/documents`      | —                                        | `200` com a lista de documentos                     |
-| DELETE | `/api/documents/[id]` | id na URL                                | `204`; `404` se não existir                         |
-| POST   | `/api/chat`           | JSON `{ question, documentId? }`         | Texto em streaming; fontes no cabeçalho `X-Sources` |
+| Método | Rota                  | Entrada                                  | Resposta                                                 |
+| ------ | --------------------- | ---------------------------------------- | -------------------------------------------------------- |
+| POST   | `/api/documents`      | `multipart/form-data` com o campo `file` | `201` com o documento criado; `400` se inválido          |
+| GET    | `/api/documents`      | —                                        | `200` com a lista de documentos                          |
+| DELETE | `/api/documents/[id]` | id na URL                                | `204`; `404` se não existir                              |
+| POST   | `/api/chat`           | JSON `{ question, documentId? }`         | Texto em streaming; fontes no cabeçalho `X-Sources`      |
+| GET    | `/api/chunks/[id]`    | id do trecho na URL                      | `200` com o texto do trecho citado; `404` se não existir |
+
+**Fontes (`X-Sources`):** lista JSON `[{ number, chunkId, documentId, documentName, page, citation }]`, codificada com `encodeURIComponent` porque cabeçalhos HTTP não aceitam acentos. A tela mostra só as fontes citadas na resposta ([1], [2]...) e, ao clicar numa delas, busca o trecho em `/api/chunks/[id]`.
 
 **Erros:** sempre no formato `{ "error": "mensagem em português" }`. Na rota de chat, falha de rede ou chave inválida do Groq responde `503` com "Groq indisponível", e limite estourado responde `429` com "Limite gratuito do Groq atingido, tente novamente em instantes".
 
@@ -267,14 +270,18 @@ Route Handlers do Next.js em `app/api/`. Toda entrada é validada com Zod.
 ```
 arquivista/
 ├── app/
-│   ├── page.tsx                     # tela principal: documentos + chat
+│   ├── page.tsx                     # tela principal: logo + área de trabalho
+│   ├── icon.svg                     # ícone da aba (símbolo da logo)
 │   └── api/
 │       ├── documents/route.ts       # POST (enviar) e GET (listar)
 │       ├── documents/[id]/route.ts  # DELETE (excluir)
-│       └── chat/route.ts            # POST (perguntar) com streaming
+│       ├── chat/route.ts            # POST (perguntar) com streaming
+│       └── chunks/[id]/route.ts     # GET (texto do trecho citado)
 ├── components/
-│   ├── documents/                   # UploadArea, DocumentList
-│   └── chat/                        # ChatPanel, SourceList
+│   ├── Workspace.tsx                # junta a coluna de documentos e o chat
+│   ├── documents/                   # UploadArea, DocumentList, types
+│   └── chat/                        # ChatPanel, SourceList, ask (lê o streaming)
+├── public/brand/                    # logo nas versões preta e branca
 ├── lib/
 │   ├── config/
 │   │   └── env.ts                   # lê e valida o .env com Zod
@@ -414,9 +421,9 @@ export default config;
 
 **Etapa 6 — Interface**
 
-- [ ] `feat(ui): cria área de envio e lista de documentos`
-- [ ] `feat(ui): cria painel de chat com fontes clicáveis`
-- [ ] `feat(ui): adiciona filtro por documento`
+- [x] `feat(ui): cria área de envio e lista de documentos`
+- [x] `feat(ui): cria painel de chat com fontes clicáveis`
+- [x] `feat(ui): adiciona filtro por documento`
 
 **Etapa 7 — Publicação**
 
@@ -433,6 +440,7 @@ export default config;
 - [x] Uma única aplicação Next.js, com pastas organizadas por assunto
 - [x] Respostas pelo Groq (plano gratuito); Ollama removido do projeto
 - [x] Embeddings locais com `@huggingface/transformers` e EmbeddingGemma (multilíngue)
+- [x] Interface só com Tailwind, sem shadcn/ui: menos arquivos e dependências para uma tela pequena
 - [ ] Banco Neon gratuito, também em desenvolvimento
 - [ ] Escopo do MVP, incluindo o que ficou de fora
 - [ ] Commits em português

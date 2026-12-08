@@ -37,7 +37,7 @@ Custo zero: nenhuma API paga, sem Docker.
 - [x] Embeddings e respostas
 - [x] Ingestão de PDFs
 - [x] Pergunta e resposta
-- [ ] Interface
+- [x] Interface
 - [ ] Publicação
 
 Detalhes completos na [especificação](SPEC.md).
