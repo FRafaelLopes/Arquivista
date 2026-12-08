@@ -36,7 +36,7 @@ Coloque este arquivo na raiz do repositório `arquivista/`. Ele é a fonte de ve
 | Nível técnico em construção | Uma única aplicação Next.js (front e back juntos), escopo pequeno, etapas curtas |
 | Commits padronizados        | Conventional Commits verificados automaticamente por commitlint + husky          |
 
-**Máquina mínima:** 8 GB de RAM e cerca de 500 MB livres em disco para o modelo de embeddings, que é baixado automaticamente no primeiro uso. GPU não é necessária.
+**Máquina mínima:** 8 GB de RAM e cerca de 400 MB livres em disco para o modelo de embeddings, que é baixado automaticamente no primeiro uso. GPU não é necessária.
 
 **Consequência:** o projeto roda local. A demonstração no GitHub será um tutorial de uso passo a passo no README, em vez de um link público.
 
@@ -79,21 +79,21 @@ Coloque este arquivo na raiz do repositório `arquivista/`. Ele é a fonte de ve
 
 Um requisito só está pronto quando o critério de aceite dele passa.
 
-| ID    | Requisito                 | Critério de aceite                                                                                    |
-| ----- | ------------------------- | ----------------------------------------------------------------------------------------------------- |
-| RF01  | Enviar PDF                | Arquivo .pdf de até 20 MB aparece na lista como "processando" e depois como "pronto"                  |
-| RF02  | Rejeitar arquivo inválido | Arquivo que não é PDF, ou maior que 20 MB, mostra mensagem de erro e não é salvo                      |
-| RF03  | PDF sem texto             | PDF escaneado fica com status "erro" e a mensagem "PDF sem texto extraível"                           |
-| RF04  | Listar documentos         | Lista mostra nome, número de páginas, status e data de envio                                          |
-| RF05  | Excluir documento         | Documento e todos os seus trechos somem do banco e da lista                                           |
-| RF06  | Perguntar                 | Resposta começa a aparecer em até 30 s num PC sem GPU                                                 |
-| RF07  | Citar fonte               | Toda resposta lista os trechos usados no formato "nome.pdf, p. 12"                                    |
-| RF08  | Filtrar por documento     | Com um documento selecionado, só trechos dele são usados                                              |
-| RF09  | Sem resposta              | Pergunta fora do conteúdo dos PDFs recebe "Não encontrei isso nos documentos enviados"                |
-| RNF01 | Qualidade de código       | `pnpm lint` e `pnpm test` passam no GitHub Actions a cada push                                        |
-| RNF02 | Commits                   | Commit fora do padrão Conventional Commits é bloqueado localmente                                     |
-| RNF03 | Configuração              | Chave e modelo do Groq, modelo de embeddings e URL do banco ficam no `.env`; existe um `.env.example` |
-| RNF04 | Configuração inválida     | Com uma variável obrigatória faltando, a aplicação para com uma mensagem dizendo qual é               |
+| ID    | Requisito                 | Critério de aceite                                                                                |
+| ----- | ------------------------- | ------------------------------------------------------------------------------------------------- |
+| RF01  | Enviar PDF                | Arquivo .pdf de até 20 MB aparece na lista como "processando" e depois como "pronto"              |
+| RF02  | Rejeitar arquivo inválido | Arquivo que não é PDF, ou maior que 20 MB, mostra mensagem de erro e não é salvo                  |
+| RF03  | PDF sem texto             | PDF escaneado fica com status "erro" e a mensagem "PDF sem texto extraível"                       |
+| RF04  | Listar documentos         | Lista mostra nome, número de páginas, status e data de envio                                      |
+| RF05  | Excluir documento         | Documento e todos os seus trechos somem do banco e da lista                                       |
+| RF06  | Perguntar                 | Resposta começa a aparecer em até 30 s num PC sem GPU                                             |
+| RF07  | Citar fonte               | Toda resposta lista os trechos usados no formato "nome.pdf, p. 12"                                |
+| RF08  | Filtrar por documento     | Com um documento selecionado, só trechos dele são usados                                          |
+| RF09  | Sem resposta              | Pergunta fora do conteúdo dos PDFs recebe "Não encontrei isso nos documentos enviados"            |
+| RNF01 | Qualidade de código       | `pnpm lint` e `pnpm test` passam no GitHub Actions a cada push                                    |
+| RNF02 | Commits                   | Commit fora do padrão Conventional Commits é bloqueado localmente                                 |
+| RNF03 | Configuração              | Chave e modelo do Groq, URL do banco e ajustes da busca ficam no `.env`; existe um `.env.example` |
+| RNF04 | Configuração inválida     | Com uma variável obrigatória faltando, a aplicação para com uma mensagem dizendo qual é           |
 
 ---
 
@@ -121,28 +121,30 @@ Uma aplicação Next.js faz tudo: mostra as telas, recebe os PDFs, gera os embed
 
 O navegador só fala com o Next.js. O Next.js gera os vetores no próprio servidor, guarda tudo no Neon e chama o Groq só para escrever a resposta.
 
-**Embeddings locais:** o modelo `nomic-embed-text-v1.5` roda dentro do Next.js com a biblioteca `@huggingface/transformers`. Na primeira vez, ele é baixado automaticamente (cerca de 140 MB) e fica guardado em cache. Não há nada para instalar à parte.
+**Embeddings locais:** o modelo EmbeddingGemma (`onnx-community/embeddinggemma-300m-ONNX`, multilíngue) roda dentro do Next.js com a biblioteca `@huggingface/transformers`. Na primeira vez, ele é baixado automaticamente (cerca de 300 MB) e fica guardado em cache. Não há nada para instalar à parte. O modelo fica fixo no código (`lib/ai/embeddings.ts`), não no `.env`: trocar de modelo exige reprocessar todos os PDFs.
+
+> Por que EmbeddingGemma: em testes com perguntas em português, o `nomic-embed-text-v1.5` (treinado sobretudo em inglês) deu nota maior a perguntas sem relação do que à pergunta certa. O EmbeddingGemma acertou 5 de 5 e separou bem perguntas relevantes (similaridade ≥ 0,48) de irrelevantes (≤ 0,23), com a mesma velocidade.
 
 **Respostas pelo Groq:** o Groq é um serviço em nuvem com plano gratuito e API compatível com a da OpenAI. A chamada é feita com `fetch`, sem biblioteca extra.
 
 - Os trechos dos PDFs usados em cada pergunta são enviados para o Groq. Não use com documentos sigilosos.
 - O plano gratuito tem limite de requisições; ao estourar, o Groq responde `429` e a rota de chat repassa a mensagem de erro.
 
-| Camada         | Ferramenta                                                     |
-| -------------- | -------------------------------------------------------------- |
-| Framework      | Next.js (App Router) + TypeScript                              |
-| Interface      | Tailwind CSS + shadcn/ui                                       |
-| Banco          | Neon Postgres (plano gratuito) + pgvector                      |
-| ORM            | Prisma 7 + `@prisma/adapter-pg`                                |
-| Respostas      | Groq (plano gratuito), modelo `openai/gpt-oss-120b`            |
-| Embeddings     | `@huggingface/transformers` com `nomic-embed-text-v1.5`, local |
-| Leitura de PDF | unpdf                                                          |
-| Validação      | Zod                                                            |
-| Testes         | Vitest                                                         |
-| Qualidade      | ESLint + Prettier                                              |
-| Commits        | commitlint + husky + release-please                            |
-| Pacotes        | pnpm                                                           |
-| CI             | GitHub Actions                                                 |
+| Camada         | Ferramenta                                            |
+| -------------- | ----------------------------------------------------- |
+| Framework      | Next.js (App Router) + TypeScript                     |
+| Interface      | Tailwind CSS + shadcn/ui                              |
+| Banco          | Neon Postgres (plano gratuito) + pgvector             |
+| ORM            | Prisma 7 + `@prisma/adapter-pg`                       |
+| Respostas      | Groq (plano gratuito), modelo `openai/gpt-oss-120b`   |
+| Embeddings     | `@huggingface/transformers` com EmbeddingGemma, local |
+| Leitura de PDF | unpdf                                                 |
+| Validação      | Zod                                                   |
+| Testes         | Vitest                                                |
+| Qualidade      | ESLint + Prettier                                     |
+| Commits        | commitlint + husky + release-please                   |
+| Pacotes        | pnpm                                                  |
+| CI             | GitHub Actions                                        |
 
 ---
 
@@ -192,7 +194,7 @@ model Chunk {
 
 - **Prisma 7:** a URL do banco fica em `prisma.config.ts` (lida do `.env` com `dotenv`), não no schema. A conexão usa o adapter `@prisma/adapter-pg`, criado em `lib/db/client.ts`. O cliente é gerado em `lib/generated/prisma` pelo `pnpm install` (script `postinstall`) e não vai para o Git.
 - Migrações: `pnpm db:migrate` aplica as pastas de `prisma/migrations/` no banco do `.env`.
-- `vector(768)`: o modelo `nomic-embed-text-v1.5` gera vetores de 768 números.
+- `vector(768)`: o EmbeddingGemma gera vetores de 768 números.
 - `onDelete: Cascade`: apagar um documento apaga os trechos dele (RF05).
 - O Prisma não lê nem grava o tipo `vector` diretamente; essas operações usam `$executeRaw` e `$queryRaw`, isoladas em `lib/db/vector-store.ts`.
 - Um índice HNSW no campo `embedding` é criado por migração SQL manual (o Prisma não aceita índice HNSW no schema). Se um `prisma migrate dev` futuro gerar `DROP INDEX "chunk_embedding_idx"`, remover essa linha antes de aplicar:
@@ -210,7 +212,7 @@ model Chunk {
 2. Criar o `Document` com status `PROCESSING`.
 3. Extrair o texto página por página com `unpdf`. Sem texto, marcar `ERROR` (RF03).
 4. Dividir cada página em trechos de cerca de 1.000 caracteres, com 200 de sobreposição.
-5. Gerar o embedding de cada trecho com `nomic-embed-text-v1.5`, no próprio servidor.
+5. Gerar o embedding de cada trecho com o EmbeddingGemma, no próprio servidor.
 6. Salvar os trechos com página e vetor; marcar o documento como `READY`.
 
 **Pergunta**
@@ -234,11 +236,10 @@ model Chunk {
 DATABASE_URL="postgresql://usuario:senha@host.neon.tech/arquivista?sslmode=require"
 GROQ_API_KEY=""                # gratuita em https://console.groq.com
 GROQ_MODEL="openai/gpt-oss-120b"
-EMBED_MODEL="nomic-ai/nomic-embed-text-v1.5"
 CHUNK_SIZE=1000
 CHUNK_OVERLAP=200
 TOP_K=5
-MIN_SIMILARITY=0.5
+MIN_SIMILARITY=0.35
 MAX_FILE_MB=20
 ```
 
@@ -406,10 +407,10 @@ export default config;
 
 **Etapa 5 — Pergunta e resposta**
 
-- [ ] `feat(db): implementa busca por similaridade`
-- [ ] `feat(chat): monta prompt com trechos numerados`
-- [ ] `feat(chat): responde em streaming com fontes`
-- [ ] `test(chat): cobre montagem do prompt e caso sem resultado`
+- [x] `feat(db): implementa busca por similaridade`
+- [x] `feat(chat): monta prompt com trechos numerados`
+- [x] `feat(chat): responde em streaming com fontes`
+- [x] `test(chat): cobre montagem do prompt e caso sem resultado`
 
 **Etapa 6 — Interface**
 
@@ -431,7 +432,7 @@ export default config;
 - [ ] Nome **Arquivista** (alternativas: _Consulta_, _DocTalk_)
 - [x] Uma única aplicação Next.js, com pastas organizadas por assunto
 - [x] Respostas pelo Groq (plano gratuito); Ollama removido do projeto
-- [x] Embeddings locais com `@huggingface/transformers` e `nomic-embed-text-v1.5`
+- [x] Embeddings locais com `@huggingface/transformers` e EmbeddingGemma (multilíngue)
 - [ ] Banco Neon gratuito, também em desenvolvimento
 - [ ] Escopo do MVP, incluindo o que ficou de fora
 - [ ] Commits em português

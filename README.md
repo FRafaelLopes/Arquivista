@@ -24,7 +24,7 @@ O projeto mostra **RAG** (_Retrieval-Augmented Generation_) de ponta a ponta: pr
 - **Next.js** (App Router) + TypeScript: telas e API na mesma aplicação
 - **Neon Postgres** + **pgvector**: documentos, trechos e busca vetorial
 - **Prisma 7**: acesso ao banco
-- **Transformers.js** (`nomic-embed-text-v1.5`): embeddings gerados localmente
+- **Transformers.js** + **EmbeddingGemma**: embeddings multilíngues gerados localmente
 - **Groq** (plano gratuito): geração das respostas em streaming
 - **Zod**, **Vitest**, **ESLint**, **Prettier**, **commitlint** + **husky**
 
@@ -36,7 +36,7 @@ Custo zero: nenhuma API paga, sem Docker.
 - [x] Banco de dados
 - [x] Embeddings e respostas
 - [x] Ingestão de PDFs
-- [ ] Pergunta e resposta
+- [x] Pergunta e resposta
 - [ ] Interface
 - [ ] Publicação
 
