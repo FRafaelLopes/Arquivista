@@ -5,7 +5,7 @@ on:
   pull_request:
 
 jobs:
-  lint:
+  checks:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -17,3 +17,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm format:check
+      - name: Checagem de tipos
+        run: pnpm exec tsc --noEmit
+      - name: Testes
+        run: pnpm test
+      - name: Build
+        run: pnpm build
