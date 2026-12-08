@@ -1,6 +1,6 @@
 # Arquivista — Especificação do MVP
 
-> Chat que responde perguntas sobre PDFs enviados, sempre citando documento e página. Roda local, com IA local e custo zero.
+> Chat que responde perguntas sobre PDFs enviados, sempre citando documento e página. Roda local, com IA local e custo zero (respostas pelo Groq gratuito são opcionais).
 
 ---
 
@@ -14,7 +14,7 @@ Coloque este arquivo na raiz do repositório `arquivista/`. Ele é a fonte de ve
 - Trabalhe uma etapa do Roadmap por vez, na ordem.
 - Cada mudança deve caber em um commit no padrão Conventional Commits descrito abaixo.
 - O desenvolvedor está aprendendo: explique em poucas linhas o que cada arquivo novo faz.
-- Restrições obrigatórias: **sem Docker**, **sem APIs pagas**, **custo zero**.
+- Restrições obrigatórias: **sem Docker**, **sem APIs pagas**, **custo zero**. A única API externa permitida é o Groq, no plano gratuito e opcional (seção 5).
 
 ---
 
@@ -29,12 +29,12 @@ Coloque este arquivo na raiz do repositório `arquivista/`. Ele é a fonte de ve
 
 ## 2. Restrições
 
-| Restrição                   | Como a spec atende                                                               |
-| --------------------------- | -------------------------------------------------------------------------------- |
-| Custo zero                  | IA roda local com Ollama; banco no plano gratuito do Neon; nenhuma API paga      |
-| Sem Docker                  | Ollama instalado direto no sistema; banco na nuvem, sem servidor local           |
-| Nível técnico em construção | Uma única aplicação Next.js (front e back juntos), escopo pequeno, etapas curtas |
-| Commits padronizados        | Conventional Commits verificados automaticamente por commitlint + husky          |
+| Restrição                   | Como a spec atende                                                                          |
+| --------------------------- | ------------------------------------------------------------------------------------------- |
+| Custo zero                  | IA roda local com Ollama (Groq gratuito opcional); banco gratuito no Neon; nenhuma API paga |
+| Sem Docker                  | Ollama instalado direto no sistema; banco na nuvem, sem servidor local                      |
+| Nível técnico em construção | Uma única aplicação Next.js (front e back juntos), escopo pequeno, etapas curtas            |
+| Commits padronizados        | Conventional Commits verificados automaticamente por commitlint + husky                     |
 
 **Máquina mínima:** 8 GB de RAM (16 GB recomendado) e cerca de 4 GB livres em disco para os modelos. GPU não é obrigatória; sem ela as respostas só demoram mais.
 
@@ -55,6 +55,7 @@ Coloque este arquivo na raiz do repositório `arquivista/`. Ele é a fonte de ve
 
 - **GitHub:** repositório, Actions (CI), issues
 - **Neon:** Postgres com pgvector (rodar `CREATE EXTENSION vector;` no SQL Editor). Usar uma branch `dev` para desenvolvimento e a `main` para dados finais.
+- **Groq (opcional):** chave gratuita em https://console.groq.com, sem cartão. Só é usada com `LLM_PROVIDER=groq`.
 
 ---
 
@@ -82,20 +83,21 @@ Coloque este arquivo na raiz do repositório `arquivista/`. Ele é a fonte de ve
 
 Um requisito só está pronto quando o critério de aceite dele passa.
 
-| ID    | Requisito                 | Critério de aceite                                                                     |
-| ----- | ------------------------- | -------------------------------------------------------------------------------------- |
-| RF01  | Enviar PDF                | Arquivo .pdf de até 20 MB aparece na lista como "processando" e depois como "pronto"   |
-| RF02  | Rejeitar arquivo inválido | Arquivo que não é PDF, ou maior que 20 MB, mostra mensagem de erro e não é salvo       |
-| RF03  | PDF sem texto             | PDF escaneado fica com status "erro" e a mensagem "PDF sem texto extraível"            |
-| RF04  | Listar documentos         | Lista mostra nome, número de páginas, status e data de envio                           |
-| RF05  | Excluir documento         | Documento e todos os seus trechos somem do banco e da lista                            |
-| RF06  | Perguntar                 | Resposta começa a aparecer em até 30 s num PC sem GPU                                  |
-| RF07  | Citar fonte               | Toda resposta lista os trechos usados no formato "nome.pdf, p. 12"                     |
-| RF08  | Filtrar por documento     | Com um documento selecionado, só trechos dele são usados                               |
-| RF09  | Sem resposta              | Pergunta fora do conteúdo dos PDFs recebe "Não encontrei isso nos documentos enviados" |
-| RNF01 | Qualidade de código       | `pnpm lint` e `pnpm test` passam no GitHub Actions a cada push                         |
-| RNF02 | Commits                   | Commit fora do padrão Conventional Commits é bloqueado localmente                      |
-| RNF03 | Configuração              | Modelos, URL do Ollama e do banco ficam no `.env`; existe um `.env.example`            |
+| ID    | Requisito                 | Critério de aceite                                                                                 |
+| ----- | ------------------------- | -------------------------------------------------------------------------------------------------- |
+| RF01  | Enviar PDF                | Arquivo .pdf de até 20 MB aparece na lista como "processando" e depois como "pronto"               |
+| RF02  | Rejeitar arquivo inválido | Arquivo que não é PDF, ou maior que 20 MB, mostra mensagem de erro e não é salvo                   |
+| RF03  | PDF sem texto             | PDF escaneado fica com status "erro" e a mensagem "PDF sem texto extraível"                        |
+| RF04  | Listar documentos         | Lista mostra nome, número de páginas, status e data de envio                                       |
+| RF05  | Excluir documento         | Documento e todos os seus trechos somem do banco e da lista                                        |
+| RF06  | Perguntar                 | Resposta começa a aparecer em até 30 s num PC sem GPU                                              |
+| RF07  | Citar fonte               | Toda resposta lista os trechos usados no formato "nome.pdf, p. 12"                                 |
+| RF08  | Filtrar por documento     | Com um documento selecionado, só trechos dele são usados                                           |
+| RF09  | Sem resposta              | Pergunta fora do conteúdo dos PDFs recebe "Não encontrei isso nos documentos enviados"             |
+| RNF01 | Qualidade de código       | `pnpm lint` e `pnpm test` passam no GitHub Actions a cada push                                     |
+| RNF02 | Commits                   | Commit fora do padrão Conventional Commits é bloqueado localmente                                  |
+| RNF03 | Configuração              | Provedor de respostas, modelos, URL do Ollama e do banco ficam no `.env`; existe um `.env.example` |
+| RNF04 | Provedor de respostas     | Trocar `LLM_PROVIDER` entre `ollama` e `groq` muda quem gera a resposta sem mudar código           |
 
 ---
 
@@ -123,20 +125,26 @@ Uma aplicação Next.js faz tudo: mostra as telas, recebe os PDFs e conversa com
 
 O navegador só fala com o Next.js; o Next.js chama o Ollama para gerar vetores e respostas e guarda tudo no Neon.
 
-| Camada         | Ferramenta                                    |
-| -------------- | --------------------------------------------- |
-| Framework      | Next.js (App Router) + TypeScript             |
-| Interface      | Tailwind CSS + shadcn/ui                      |
-| Banco          | Neon Postgres (plano gratuito) + pgvector     |
-| ORM            | Prisma                                        |
-| IA             | Ollama com `llama3.2:3b` e `nomic-embed-text` |
-| Leitura de PDF | unpdf                                         |
-| Validação      | Zod                                           |
-| Testes         | Vitest                                        |
-| Qualidade      | ESLint + Prettier                             |
-| Commits        | commitlint + husky + release-please           |
-| Pacotes        | pnpm                                          |
-| CI             | GitHub Actions                                |
+**Provedor de respostas (opcional):** com `LLM_PROVIDER=groq` no `.env`, as respostas passam a ser geradas pelo Groq (nuvem, plano gratuito, API compatível com OpenAI) em vez do `llama3.2:3b` local. Isso ajuda em PCs mais fracos. Os embeddings continuam sempre no Ollama (`nomic-embed-text` é leve), para que os vetores salvos no banco não dependam do provedor escolhido.
+
+- Com Groq, os trechos dos PDFs usados em cada pergunta são enviados para fora do computador. Não use com documentos sigilosos.
+- O plano gratuito tem limite de requisições; ao estourar, o Groq responde `429` e a rota de chat repassa a mensagem de erro.
+- O padrão é `ollama`: o projeto continua funcionando 100% local e sem conta extra.
+
+| Camada         | Ferramenta                                                                  |
+| -------------- | --------------------------------------------------------------------------- |
+| Framework      | Next.js (App Router) + TypeScript                                           |
+| Interface      | Tailwind CSS + shadcn/ui                                                    |
+| Banco          | Neon Postgres (plano gratuito) + pgvector                                   |
+| ORM            | Prisma                                                                      |
+| IA             | Ollama com `llama3.2:3b` e `nomic-embed-text`; Groq opcional para respostas |
+| Leitura de PDF | unpdf                                                                       |
+| Validação      | Zod                                                                         |
+| Testes         | Vitest                                                                      |
+| Qualidade      | ESLint + Prettier                                                           |
+| Commits        | commitlint + husky + release-please                                         |
+| Pacotes        | pnpm                                                                        |
+| CI             | GitHub Actions                                                              |
 
 ---
 
@@ -211,7 +219,7 @@ model Chunk {
 2. Buscar no pgvector os 5 trechos mais parecidos (distância de cosseno, operador `<=>`), filtrando por documento se houver seleção (RF08).
 3. Se nenhum trecho passar do limite de similaridade, responder "Não encontrei isso nos documentos enviados" sem chamar o LLM (RF09).
 4. Montar o prompt: instruções + trechos numerados [1] a [5] com nome e página + pergunta.
-5. Enviar ao Ollama (`llama3.2:3b`) e transmitir a resposta em streaming.
+5. Enviar ao provedor configurado (Ollama com `llama3.2:3b`, ou Groq) e transmitir a resposta em streaming.
 6. Mostrar abaixo da resposta as fontes citadas (RF07).
 
 **Regras do prompt**
@@ -227,6 +235,9 @@ DATABASE_URL="postgresql://usuario:senha@host.neon.tech/arquivista?sslmode=requi
 OLLAMA_URL="http://localhost:11434"
 CHAT_MODEL="llama3.2:3b"
 EMBED_MODEL="nomic-embed-text"
+LLM_PROVIDER="ollama"          # "ollama" (local) ou "groq" (nuvem, opcional)
+GROQ_API_KEY=""                # obrigatória só com LLM_PROVIDER="groq"
+GROQ_MODEL="llama-3.1-8b-instant"
 CHUNK_SIZE=1000
 CHUNK_OVERLAP=200
 TOP_K=5
@@ -249,7 +260,7 @@ Route Handlers do Next.js em `app/api/`. Toda entrada é validada com Zod.
 | DELETE | `/api/documents/[id]` | id na URL                                | `204`; `404` se não existir                         |
 | POST   | `/api/chat`           | JSON `{ question, documentId? }`         | Texto em streaming; fontes no cabeçalho `X-Sources` |
 
-**Erros:** sempre no formato `{ "error": "mensagem em português" }`. Se o Ollama estiver desligado, a rota de chat responde `503` com "Ollama não está rodando".
+**Erros:** sempre no formato `{ "error": "mensagem em português" }`. Se o Ollama estiver desligado, a rota de chat responde `503` com "Ollama não está rodando". Com Groq, falha de rede ou chave inválida responde `503` com "Groq indisponível", e limite estourado responde `429` com "Limite gratuito do Groq atingido, tente novamente em instantes".
 
 ---
 
@@ -267,7 +278,9 @@ arquivista/
 ├── lib/
 │   ├── env.ts                       # lê e valida o .env com Zod
 │   ├── db.ts                        # instância do Prisma
-│   ├── ollama.ts                    # embeddings e geração
+│   ├── ollama.ts                    # embeddings e geração local
+│   ├── groq.ts                      # geração via Groq (opcional)
+│   ├── llm.ts                       # escolhe o provedor de respostas pelo .env
 │   ├── pdf.ts                       # extração de texto por página
 │   ├── chunker.ts                   # divisão em trechos
 │   ├── vector-store.ts              # SQL do pgvector
@@ -301,7 +314,7 @@ Formato: `tipo(escopo): descrição no imperativo`, em português e com letra mi
 | ci       | GitHub Actions                          | `ci: roda lint e testes no push`                  |
 | style    | Formatação, sem mudar lógica            | `style: aplica prettier`                          |
 
-**Escopos permitidos:** `app`, `chat`, `docs-api`, `pdf`, `chunker`, `db`, `ollama`, `ui`, `deps`.
+**Escopos permitidos:** `app`, `chat`, `docs-api`, `pdf`, `chunker`, `db`, `ollama`, `llm`, `ui`, `deps`, `readme`, `spec`.
 
 ### Configuração do commitlint + husky
 
@@ -322,7 +335,20 @@ const config: UserConfig = {
     'scope-enum': [
       2,
       'always',
-      ['app', 'chat', 'docs-api', 'pdf', 'chunker', 'db', 'ollama', 'ui', 'deps'],
+      [
+        'app',
+        'chat',
+        'docs-api',
+        'pdf',
+        'chunker',
+        'db',
+        'ollama',
+        'llm',
+        'ui',
+        'deps',
+        'readme',
+        'spec',
+      ],
     ],
     'subject-case': [2, 'always', 'lower-case'],
   },
@@ -347,21 +373,23 @@ export default config;
 
 **Etapa 1 — Base do projeto**
 
-- [ ] `chore: inicializa projeto next.js com typescript e pnpm`
-- [ ] `chore: configura eslint e prettier`
-- [ ] `chore: configura commitlint e husky`
-- [ ] `ci: roda lint no github actions`
+- [x] `chore: inicializa projeto next.js com typescript e pnpm`
+- [x] `chore: configura eslint e prettier`
+- [x] `chore: configura commitlint e husky`
+- [x] `ci: roda lint no github actions`
 
 **Etapa 2 — Banco de dados**
 
-- [x] `chore(db): adiciona prisma e conexão com neon`
+- [ ] `chore(db): adiciona prisma e conexão com neon`
 - [ ] `feat(db): cria schema de documentos e trechos com pgvector`
 - [ ] `feat(db): cria índice hnsw para embeddings`
 
-**Etapa 3 — Ollama**
+**Etapa 3 — Ollama e provedor de respostas**
 
 - [ ] `feat(ollama): adiciona cliente com embeddings e geração`
 - [ ] `feat(app): valida variáveis de ambiente com zod`
+- [ ] `feat(llm): adiciona groq como provedor opcional de respostas`
+- [ ] `test(llm): cobre escolha do provedor e streaming`
 
 **Etapa 4 — Ingestão**
 
@@ -397,6 +425,7 @@ export default config;
 - [ ] Nome **Arquivista** (alternativas: _Consulta_, _DocTalk_)
 - [ ] Uma única aplicação Next.js, ou API separada em Fastify
 - [ ] Ollama local com `llama3.2:3b` e `nomic-embed-text`
+- [x] Groq como provedor opcional de respostas (padrão continua Ollama)
 - [ ] Banco Neon gratuito, também em desenvolvimento
 - [ ] Escopo do MVP, incluindo o que ficou de fora
 - [ ] Commits em português
