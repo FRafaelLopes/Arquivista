@@ -392,10 +392,10 @@ export default config;
 
 **Etapa 3 — Embeddings e respostas**
 
-- [ ] `feat(app): valida variáveis de ambiente com zod`
-- [ ] `feat(ai): gera embeddings localmente com transformers.js`
-- [ ] `feat(llm): gera respostas em streaming pelo groq`
-- [ ] `test(llm): cobre leitura do streaming do groq`
+- [x] `feat(app): valida variáveis de ambiente com zod`
+- [x] `feat(ai): gera embeddings localmente com transformers.js`
+- [x] `feat(llm): gera respostas em streaming pelo groq`
+- [x] `test(llm): cobre leitura do streaming do groq`
 
 **Etapa 4 — Ingestão**
 
