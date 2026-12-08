@@ -53,7 +53,7 @@ git commit -m "feat(chat): mantém o histórico da conversa"
 git push -u origin feat/nome-da-mudanca
 ```
 
-Abra o PR para `main` no GitHub e espere o CI ficar verde (lint, formatação, tipos, testes e build). Depois faça o merge.
+Abra o PR para `main` no GitHub e espere o CI ficar verde (lint, formatação, tipos, testes e build). Depois faça o merge com **Rebase and merge**. Esse modo leva os commits para o `main` sem criar um commit de merge. Com **Create a merge commit**, o título do PR entra de novo no histórico e aparece repetido no `CHANGELOG.md`.
 
 ## 5. Publique a versão
 
@@ -75,7 +75,7 @@ git branch -d feat/nome-da-mudanca
 ## Cuidados
 
 - **Nunca envie o `.env`.** Ele guarda as chaves do Groq e do banco e já está no `.gitignore`.
-- **Mudanças no banco:** se você editar `prisma/schema.prisma`, gere a migration com `pnpm prisma migrate dev --name descricao` e inclua a pasta criada em `prisma/migrations/` no commit. O comando `pnpm db:migrate` só aplica migrations que já existem.
+- **Mudanças no banco:** se você editar `prisma/schema.prisma`, gere a migration com `pnpm prisma migrate dev --name descricao` e inclua a pasta criada em `prisma/migrations/` no commit. O comando `pnpm db:migrate` só aplica migrations que já existem. Depois de mudar o banco, pare e inicie de novo o `pnpm dev`, porque o servidor que já estava rodando continua com a versão antiga do cliente do Prisma e dá erro nas tabelas novas.
 - **Embeddings:** a coluna do banco é `vector(768)`. Se trocar o modelo, mantenha 768 dimensões ou crie uma migration nova. Os documentos já enviados precisam ser processados de novo.
 - **Custo zero:** o projeto usa apenas os planos gratuitos do Groq e do Neon. Não adicione serviços pagos.
 
