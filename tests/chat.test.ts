@@ -6,7 +6,7 @@ import type { SimilarChunk } from '../lib/db/vector-store';
 
 // Troca os módulos de banco e de embeddings por versões vazias:
 // os testes não usam banco, internet nem o modelo de IA.
-vi.mock('../lib/db/client', () => ({ db: {} }));
+vi.mock('../lib/db/client', () => ({ getDb: () => ({}) }));
 vi.mock('../lib/ai/embeddings', () => ({ embedQuery: vi.fn(), embedDocuments: vi.fn() }));
 
 beforeEach(() => {
