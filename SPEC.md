@@ -38,7 +38,7 @@ Coloque este arquivo na raiz do repositório `arquivista/`. Ele é a fonte de ve
 
 **Máquina mínima:** 8 GB de RAM (16 GB recomendado) e cerca de 4 GB livres em disco para os modelos. GPU não é obrigatória; sem ela as respostas só demoram mais.
 
-**Consequência:** como o Ollama não roda em hospedagens gratuitas, o projeto é local. A demonstração no GitHub será um GIF ou vídeo curto no README, em vez de um link público.
+**Consequência:** como o Ollama não roda em hospedagens gratuitas, o projeto é local. A demonstração no GitHub será um tutorial de uso passo a passo no README, em vez de um link público.
 
 ### O que instalar
 
@@ -311,7 +311,7 @@ Formato: `tipo(escopo): descrição no imperativo`, em português e com letra mi
 | fix      | Correção de bug                         | `fix(pdf): ignora páginas sem texto`              |
 | refactor | Muda o código sem mudar o comportamento | `refactor(db): isola queries vetoriais`           |
 | test     | Testes                                  | `test(chunker): cobre sobreposição entre trechos` |
-| docs     | Documentação                            | `docs(readme): adiciona GIF de demonstração`      |
+| docs     | Documentação                            | `docs(readme): adiciona tutorial de uso`          |
 | chore    | Configuração e dependências             | `chore(deps): atualiza prisma`                    |
 | ci       | GitHub Actions                          | `ci: roda lint e testes no push`                  |
 | style    | Formatação, sem mudar lógica            | `style: aplica prettier`                          |
@@ -417,7 +417,7 @@ export default config;
 
 - [ ] `ci: roda testes no github actions`
 - [ ] `docs(readme): descreve instalação, arquitetura e decisões`
-- [ ] `docs(readme): adiciona gif de demonstração`
+- [ ] `docs(readme): adiciona tutorial de uso`
 - [ ] `chore: configura release-please e publica v0.1.0`
 
 ---
@@ -431,4 +431,4 @@ export default config;
 - [ ] Banco Neon gratuito, também em desenvolvimento
 - [ ] Escopo do MVP, incluindo o que ficou de fora
 - [ ] Commits em português
-- [ ] Demonstração por GIF no README, sem deploy online
+- [x] Demonstração por tutorial de uso no README, sem GIF e sem deploy online
