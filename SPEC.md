@@ -63,13 +63,14 @@ Coloque este arquivo na raiz do repositório `arquivista/`. Ele é a fonte de ve
 - Perguntar sobre todos os documentos ou sobre um só
 - Resposta em streaming (aparece enquanto é gerada), com citação de documento e página
 - Responder "não encontrei nos documentos" quando não houver trecho relevante
+- Conversas salvas no banco, que podem ser reabertas e excluídas (etapa 8, depois do MVP)
 
 **Fica de fora (melhorias futuras)**
 
 - Login e múltiplos usuários
 - PDFs escaneados (imagem), que exigiriam OCR
 - Outros formatos: DOCX, TXT, páginas web
-- Histórico de conversas salvo no banco
+- Perguntas de acompanhamento (a IA usar as perguntas anteriores da conversa)
 - Deploy online
 - Modo 100% offline, com respostas geradas por um modelo local (por exemplo, Ollama)
 
@@ -79,21 +80,24 @@ Coloque este arquivo na raiz do repositório `arquivista/`. Ele é a fonte de ve
 
 Um requisito só está pronto quando o critério de aceite dele passa.
 
-| ID    | Requisito                 | Critério de aceite                                                                                |
-| ----- | ------------------------- | ------------------------------------------------------------------------------------------------- |
-| RF01  | Enviar PDF                | Arquivo .pdf de até 20 MB aparece na lista como "processando" e depois como "pronto"              |
-| RF02  | Rejeitar arquivo inválido | Arquivo que não é PDF, ou maior que 20 MB, mostra mensagem de erro e não é salvo                  |
-| RF03  | PDF sem texto             | PDF escaneado fica com status "erro" e a mensagem "PDF sem texto extraível"                       |
-| RF04  | Listar documentos         | Lista mostra nome, número de páginas, status e data de envio                                      |
-| RF05  | Excluir documento         | Documento e todos os seus trechos somem do banco e da lista                                       |
-| RF06  | Perguntar                 | Resposta começa a aparecer em até 30 s num PC sem GPU                                             |
-| RF07  | Citar fonte               | Toda resposta lista os trechos usados no formato "nome.pdf, p. 12"                                |
-| RF08  | Filtrar por documento     | Com um documento selecionado, só trechos dele são usados                                          |
-| RF09  | Sem resposta              | Pergunta fora do conteúdo dos PDFs recebe "Não encontrei isso nos documentos enviados"            |
-| RNF01 | Qualidade de código       | `pnpm lint` e `pnpm test` passam no GitHub Actions a cada push                                    |
-| RNF02 | Commits                   | Commit fora do padrão Conventional Commits é bloqueado localmente                                 |
-| RNF03 | Configuração              | Chave e modelo do Groq, URL do banco e ajustes da busca ficam no `.env`; existe um `.env.example` |
-| RNF04 | Configuração inválida     | Com uma variável obrigatória faltando, a aplicação para com uma mensagem dizendo qual é           |
+| ID    | Requisito                 | Critério de aceite                                                                                  |
+| ----- | ------------------------- | --------------------------------------------------------------------------------------------------- |
+| RF01  | Enviar PDF                | Arquivo .pdf de até 20 MB aparece na lista como "processando" e depois como "pronto"                |
+| RF02  | Rejeitar arquivo inválido | Arquivo que não é PDF, ou maior que 20 MB, mostra mensagem de erro e não é salvo                    |
+| RF03  | PDF sem texto             | PDF escaneado fica com status "erro" e a mensagem "PDF sem texto extraível"                         |
+| RF04  | Listar documentos         | Lista mostra nome, número de páginas, status e data de envio                                        |
+| RF05  | Excluir documento         | Documento e todos os seus trechos somem do banco e da lista                                         |
+| RF06  | Perguntar                 | Resposta começa a aparecer em até 30 s num PC sem GPU                                               |
+| RF07  | Citar fonte               | Toda resposta lista os trechos usados no formato "nome.pdf, p. 12"                                  |
+| RF08  | Filtrar por documento     | Com um documento selecionado, só trechos dele são usados                                            |
+| RF09  | Sem resposta              | Pergunta fora do conteúdo dos PDFs recebe "Não encontrei isso nos documentos enviados"              |
+| RF10  | Salvar conversas          | Depois de recarregar a página, a conversa aparece na lista e abre com perguntas, respostas e fontes |
+| RF11  | Excluir conversa          | A conversa e as mensagens dela somem do banco e da lista                                            |
+| RNF05 | Iniciar fácil             | `pnpm iniciar` (ou dois cliques em `iniciar.cmd`) confere o `.env`, atualiza o banco e abre o app   |
+| RNF01 | Qualidade de código       | `pnpm lint` e `pnpm test` passam no GitHub Actions a cada push                                      |
+| RNF02 | Commits                   | Commit fora do padrão Conventional Commits é bloqueado localmente                                   |
+| RNF03 | Configuração              | Chave e modelo do Groq, URL do banco e ajustes da busca ficam no `.env`; existe um `.env.example`   |
+| RNF04 | Configuração inválida     | Com uma variável obrigatória faltando, a aplicação para com uma mensagem dizendo qual é             |
 
 ---
 
@@ -150,7 +154,7 @@ O navegador só fala com o Next.js. O Next.js gera os vetores no próprio servid
 
 ## 6. Modelo de dados
 
-Duas tabelas: `Document` guarda o PDF enviado e `Chunk` guarda cada trecho de texto com o seu vetor (embedding).
+Quatro tabelas: `Document` guarda o PDF enviado, `Chunk` guarda cada trecho de texto com o seu vetor (embedding), `Conversation` guarda cada conversa e `Message` guarda cada pergunta com a sua resposta.
 
 ```prisma
 generator client {
@@ -190,12 +194,37 @@ model Chunk {
 
   @@index([documentId])
 }
+
+model Conversation {
+  id        String    @id @default(cuid())
+  title     String
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  messages  Message[]
+
+  @@index([updatedAt])
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  question       String
+  answer         String
+  sources        Json
+  scope          String?
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId, createdAt])
+}
 ```
 
 - **Prisma 7:** a URL do banco fica em `prisma.config.ts` (lida do `.env` com `dotenv`), não no schema. A conexão usa o adapter `@prisma/adapter-pg`, criado em `lib/db/client.ts`. O cliente é gerado em `lib/generated/prisma` pelo `pnpm install` (script `postinstall`) e não vai para o Git.
 - Migrações: `pnpm db:migrate` aplica as pastas de `prisma/migrations/` no banco do `.env`.
 - `vector(768)`: o EmbeddingGemma gera vetores de 768 números.
-- `onDelete: Cascade`: apagar um documento apaga os trechos dele (RF05).
+- `onDelete: Cascade`: apagar um documento apaga os trechos dele (RF05), e apagar uma conversa apaga as mensagens dela (RF11).
+- `Message.sources` guarda uma cópia das fontes em JSON, no mesmo formato do `X-Sources`. Assim a citação continua aparecendo mesmo se o documento for excluído; só o trecho deixa de abrir. `scope` guarda o nome do documento filtrado, ou fica vazio quando a pergunta foi sobre todos.
+- O título da conversa é a primeira pergunta, cortada em cerca de 60 caracteres.
 - O Prisma não lê nem grava o tipo `vector` diretamente; essas operações usam `$executeRaw` e `$queryRaw`, isoladas em `lib/db/vector-store.ts`.
 - Um índice HNSW no campo `embedding` é criado por migração SQL manual (o Prisma não aceita índice HNSW no schema). Se um `prisma migrate dev` futuro gerar `DROP INDEX "chunk_embedding_idx"`, remover essa linha antes de aplicar:
   ```sql
@@ -251,15 +280,20 @@ Os valores de trecho, quantidade e limite de similaridade são pontos de partida
 
 Route Handlers do Next.js em `app/api/`. Toda entrada é validada com Zod.
 
-| Método | Rota                  | Entrada                                  | Resposta                                                 |
-| ------ | --------------------- | ---------------------------------------- | -------------------------------------------------------- |
-| POST   | `/api/documents`      | `multipart/form-data` com o campo `file` | `201` com o documento criado; `400` se inválido          |
-| GET    | `/api/documents`      | —                                        | `200` com a lista de documentos                          |
-| DELETE | `/api/documents/[id]` | id na URL                                | `204`; `404` se não existir                              |
-| POST   | `/api/chat`           | JSON `{ question, documentId? }`         | Texto em streaming; fontes no cabeçalho `X-Sources`      |
-| GET    | `/api/chunks/[id]`    | id do trecho na URL                      | `200` com o texto do trecho citado; `404` se não existir |
+| Método | Rota                      | Entrada                                           | Resposta                                                                                                     |
+| ------ | ------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| POST   | `/api/documents`          | `multipart/form-data` com o campo `file`          | `201` com o documento criado; `400` se inválido                                                              |
+| GET    | `/api/documents`          | —                                                 | `200` com a lista de documentos                                                                              |
+| DELETE | `/api/documents/[id]`     | id na URL                                         | `204`; `404` se não existir                                                                                  |
+| POST   | `/api/chat`               | JSON `{ question, documentId?, conversationId? }` | Texto em streaming; fontes em `X-Sources` e conversa em `X-Conversation-Id`; `404` se a conversa não existir |
+| GET    | `/api/chunks/[id]`        | id do trecho na URL                               | `200` com o texto do trecho citado; `404` se não existir                                                     |
+| GET    | `/api/conversations`      | —                                                 | `200` com a lista `[{ id, title, updatedAt }]`, da mais recente para a mais antiga                           |
+| GET    | `/api/conversations/[id]` | id na URL                                         | `200` com `{ id, title, messages }`; `404` se não existir                                                    |
+| DELETE | `/api/conversations/[id]` | id na URL                                         | `204`; `404` se não existir                                                                                  |
 
 **Fontes (`X-Sources`):** lista JSON `[{ number, chunkId, documentId, documentName, page, citation }]`, codificada com `encodeURIComponent` porque cabeçalhos HTTP não aceitam acentos. A tela mostra só as fontes citadas na resposta ([1], [2]...) e, ao clicar numa delas, busca o trecho em `/api/chunks/[id]`.
+
+**Conversas:** sem `conversationId`, o chat cria uma conversa nova, mas só depois que o Groq aceitou a pergunta, para não sobrar conversa vazia. O id vai no cabeçalho `X-Conversation-Id`, e a tela o envia nas perguntas seguintes. A mensagem é salva quando o streaming termina; se salvar falhar, a resposta continua aparecendo e o erro fica no log do servidor.
 
 **Erros:** sempre no formato `{ "error": "mensagem em português" }`. Na rota de chat, falha de rede ou chave inválida do Groq responde `503` com "Groq indisponível", e limite estourado responde `429` com "Limite gratuito do Groq atingido, tente novamente em instantes".
 
@@ -276,11 +310,13 @@ arquivista/
 │       ├── documents/route.ts       # POST (enviar) e GET (listar)
 │       ├── documents/[id]/route.ts  # DELETE (excluir)
 │       ├── chat/route.ts            # POST (perguntar) com streaming
-│       └── chunks/[id]/route.ts     # GET (texto do trecho citado)
+│       ├── chunks/[id]/route.ts     # GET (texto do trecho citado)
+│       ├── conversations/route.ts   # GET (listar conversas)
+│       └── conversations/[id]/route.ts # GET (abrir) e DELETE (excluir)
 ├── components/
-│   ├── Workspace.tsx                # junta a coluna de documentos e o chat
+│   ├── Workspace.tsx                # junta a coluna da esquerda e o chat
 │   ├── documents/                   # UploadArea, DocumentList, types
-│   └── chat/                        # ChatPanel, SourceList, ask (lê o streaming)
+│   └── chat/                        # ChatPanel, SourceList, ConversationList, ask (lê o streaming)
 ├── public/brand/                    # logo nas versões preta e branca
 ├── lib/
 │   ├── config/
@@ -297,12 +333,15 @@ arquivista/
 │   │   └── ingest.ts                # fluxo completo: PDF → trechos → banco
 │   ├── chat/
 │   │   ├── prompt.ts                # montagem do prompt com trechos numerados
-│   │   └── answer.ts                # fluxo completo: pergunta → busca → resposta
+│   │   ├── answer.ts                # fluxo completo: pergunta → busca → resposta
+│   │   └── conversations.ts         # salvar, listar, abrir e excluir conversas
 │   └── generated/prisma/            # cliente gerado pelo Prisma (fora do Git)
 ├── prisma/
 │   ├── schema.prisma
 │   └── migrations/
-├── tests/                           # chunker, prompt, validações
+├── scripts/iniciar.mjs              # inicia tudo com um comando (pnpm iniciar)
+├── iniciar.cmd                      # o mesmo, com dois cliques no Windows
+├── tests/                           # chunker, prompt, validações, conversas
 ├── .github/workflows/ci.yml
 ├── .husky/commit-msg
 ├── commitlint.config.ts
@@ -383,7 +422,7 @@ export default config;
 
 ## 11. Roadmap
 
-7 etapas, cerca de 4 semanas com algumas horas por dia. Cada etapa termina com algo que funciona e pode ser testado.
+7 etapas para o MVP, cerca de 4 semanas com algumas horas por dia, e melhorias depois dele. Cada etapa termina com algo que funciona e pode ser testado.
 
 **Etapa 1 — Base do projeto**
 
@@ -432,6 +471,13 @@ export default config;
 - [x] `docs(readme): adiciona tutorial de uso`
 - [x] `chore: configura release-please e publica v0.1.0`
 
+**Etapa 8 — Conversas salvas**
+
+- [x] `feat(db): cria tabelas de conversas e mensagens`
+- [x] `feat(chat): salva as respostas e cria rotas de conversas`
+- [x] `feat(ui): adiciona lista de conversas`
+- [x] `feat(app): inicia o projeto com um comando só`
+
 ---
 
 ## 12. Decisões em aberto
@@ -445,3 +491,4 @@ export default config;
 - [ ] Escopo do MVP, incluindo o que ficou de fora
 - [ ] Commits em português
 - [x] Demonstração por tutorial de uso no README, sem GIF e sem deploy online
+- [x] Conversas salvas sem login: com um usuário só e sem hospedagem online, o login não protegeria nada. Fica para quando houver deploy
