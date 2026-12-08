@@ -407,10 +407,10 @@ export default config;
 
 **Etapa 5 — Pergunta e resposta**
 
-- [ ] `feat(db): implementa busca por similaridade`
-- [ ] `feat(chat): monta prompt com trechos numerados`
-- [ ] `feat(chat): responde em streaming com fontes`
-- [ ] `test(chat): cobre montagem do prompt e caso sem resultado`
+- [x] `feat(db): implementa busca por similaridade`
+- [x] `feat(chat): monta prompt com trechos numerados`
+- [x] `feat(chat): responde em streaming com fontes`
+- [x] `test(chat): cobre montagem do prompt e caso sem resultado`
 
 **Etapa 6 — Interface**
 
