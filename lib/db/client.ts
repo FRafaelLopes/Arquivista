@@ -1,5 +1,5 @@
 import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from './generated/prisma/client';
+import { PrismaClient } from '../generated/prisma/client';
 
 // No Prisma 7 a conexão passa por um "adapter": aqui o driver `pg` do Node.
 function createClient() {
