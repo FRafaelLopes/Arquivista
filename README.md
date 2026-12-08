@@ -1,36 +1,43 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="public/brand/arquivista-branco.svg">
+    <img src="public/brand/arquivista-preto.svg" alt="Arquivista" width="320">
+  </picture>
+</p>
 
-## Getting Started
+<p align="center">
+  Chat que responde perguntas sobre os seus PDFs, sempre citando o documento e a página.
+</p>
 
-First, run the development server:
+---
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+> 🚧 **Em desenvolvimento.** Instalação, arquitetura e tutorial de uso chegam ao final do projeto (Etapa 7 do roadmap).
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## O que é
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Achar uma informação em PDFs longos, como editais, leis ou manuais, toma tempo, e chatbots comuns inventam respostas sem fonte. No Arquivista, você envia os PDFs e pergunta. A resposta vem acompanhada dos trechos usados, no formato **"edital.pdf, p. 12"**. Se a resposta não estiver nos documentos, ele diz isso em vez de inventar.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+O projeto mostra **RAG** (_Retrieval-Augmented Generation_) de ponta a ponta: primeiro busca os trechos relevantes e só depois pede para a IA responder com base neles.
 
-## Learn More
+## Stack
 
-To learn more about Next.js, take a look at the following resources:
+- **Next.js** (App Router) + TypeScript: telas e API na mesma aplicação
+- **Neon Postgres** + **pgvector**: documentos, trechos e busca vetorial
+- **Prisma 7**: acesso ao banco
+- **Transformers.js** (`nomic-embed-text-v1.5`): embeddings gerados localmente
+- **Groq** (plano gratuito): geração das respostas em streaming
+- **Zod**, **Vitest**, **ESLint**, **Prettier**, **commitlint** + **husky**
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Custo zero: nenhuma API paga, sem Docker.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Andamento
 
-## Deploy on Vercel
+- [x] Base do projeto
+- [x] Banco de dados
+- [x] Embeddings e respostas
+- [ ] Ingestão de PDFs
+- [ ] Pergunta e resposta
+- [ ] Interface
+- [ ] Publicação
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Detalhes completos na [especificação](SPEC.md).
