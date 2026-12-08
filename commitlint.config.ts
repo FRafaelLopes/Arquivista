@@ -13,7 +13,7 @@ const config: UserConfig = {
         'pdf',
         'chunker',
         'db',
-        'ollama',
+        'ai',
         'llm',
         'ui',
         'deps',
