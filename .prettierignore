@@ -4,3 +4,5 @@ pnpm-lock.yaml
 next-env.d.ts
 AGENTS.md
 lib/generated
+# gerado pelo release-please
+CHANGELOG.md
