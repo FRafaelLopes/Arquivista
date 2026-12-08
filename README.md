@@ -13,6 +13,13 @@
   <a href="https://github.com/FRafaelLopes/Arquivista/actions/workflows/ci.yml"><img src="https://github.com/FRafaelLopes/Arquivista/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
 </p>
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/tela-escura.png">
+    <img src="docs/tela-clara.png" alt="Tela do Arquivista: lista de documentos à esquerda e, à direita, uma resposta com a fonte edital-vila-nova.pdf, p. 2 aberta mostrando o trecho do PDF" width="900">
+  </picture>
+</p>
+
 ---
 
 ## O que é
@@ -149,7 +156,28 @@ tests/                       # Vitest
 | `pnpm build` / `pnpm start` | Gera e roda a versão de produção             |
 | `pnpm test`                 | Roda os testes (não usam banco nem internet) |
 | `pnpm lint` / `pnpm format` | Verifica o código / formata com Prettier     |
+| `pnpm typecheck`            | Gera os tipos das rotas e checa o TypeScript |
 | `pnpm db:migrate`           | Aplica as migrações no banco do `.env`       |
+
+## Tutorial de uso
+
+**1. Envie os PDFs.** Clique na área **Enviar PDFs** ou arraste os arquivos até ela. Cada documento aparece na lista como **Processando** e, em alguns segundos, muda sozinho para **Pronto**. No primeiro envio, o modelo de embeddings é baixado (cerca de 300 MB), então esse demora um pouco mais.
+
+> Se o arquivo não for PDF, estiver vazio ou passar de 20 MB, uma mensagem explica o motivo. PDFs escaneados (só imagem) aparecem com status **Erro** e a mensagem "PDF sem texto extraível".
+
+**2. Pergunte.** Escreva a pergunta na caixa de baixo e aperte **Enter** (ou clique em **Perguntar**). **Shift + Enter** quebra a linha. A resposta aparece enquanto é escrita.
+
+**3. Confira as fontes.** Cada número cinza na resposta, como `1`, indica de qual trecho veio a informação. Abaixo da resposta ficam as fontes usadas, no formato `edital.pdf, p. 2`. Clique numa fonte (ou no número) para ver o trecho exato do PDF, como na imagem do topo.
+
+**4. Pergunte sobre um documento só.** Escolha o documento em **Perguntar sobre**, ou clique no nome dele na lista. Ele fica destacado com **Filtrando**, e a pergunta passa a usar só os trechos dele. Clique no nome de novo, ou escolha **Todos os documentos**, para voltar.
+
+<p align="center">
+  <img src="docs/filtro.png" alt="Filtro ativo no manual-cafeteira.pdf: a pergunta sobre descalcificação é respondida com a fonte do manual, e a pergunta sobre o prazo de inscrição, que está no edital, recebe Não encontrei isso nos documentos enviados" width="900">
+</p>
+
+**5. Quando a resposta não está nos documentos**, o Arquivista responde "Não encontrei isso nos documentos enviados." em vez de inventar. Na imagem acima, o prazo de inscrição existe no edital, mas o filtro está no manual da cafeteira.
+
+**6. Exclua o que não precisa mais.** O botão **Excluir** de cada documento apaga o PDF e todos os trechos dele do banco.
 
 ## Privacidade
 
