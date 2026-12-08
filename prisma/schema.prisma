@@ -8,3 +8,30 @@ datasource db {
   provider   = "postgresql"
   extensions = [vector]
 }
+
+enum DocumentStatus {
+  PROCESSING
+  READY
+  ERROR
+}
+
+model Document {
+  id           String         @id @default(cuid())
+  name         String
+  pageCount    Int            @default(0)
+  status       DocumentStatus @default(PROCESSING)
+  errorMessage String?
+  createdAt    DateTime       @default(now())
+  chunks       Chunk[]
+}
+
+model Chunk {
+  id         String                      @id @default(cuid())
+  documentId String
+  document   Document                    @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  page       Int
+  content    String
+  embedding  Unsupported("vector(768)")?
+
+  @@index([documentId])
+}
