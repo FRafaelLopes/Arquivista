@@ -1,9 +1,10 @@
 import { PrismaPg } from '@prisma/adapter-pg';
+import { getEnv } from '../config/env';
 import { PrismaClient } from '../generated/prisma/client';
 
 // No Prisma 7 a conexão passa por um "adapter": aqui o driver `pg` do Node.
 function createClient() {
-  const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
+  const adapter = new PrismaPg({ connectionString: getEnv().DATABASE_URL });
   return new PrismaClient({ adapter });
 }
 
