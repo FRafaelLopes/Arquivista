@@ -7,7 +7,7 @@ const envSchema = z.object({
     .string()
     .startsWith('postgres', 'deve ser a URL do Neon, começando com postgresql://'),
   GROQ_API_KEY: z.string().min(1, 'crie uma chave gratuita em https://console.groq.com'),
-  GROQ_MODEL: z.string().min(1).default('llama-3.3-70b-versatile'),
+  GROQ_MODEL: z.string().min(1).default('openai/gpt-oss-120b'),
   EMBED_MODEL: z.string().min(1).default('nomic-ai/nomic-embed-text-v1.5'),
   CHUNK_SIZE: z.coerce.number().int().positive().default(1000),
   CHUNK_OVERLAP: z.coerce.number().int().nonnegative().default(200),
