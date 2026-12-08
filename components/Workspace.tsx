@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { ChatPanel } from './chat/ChatPanel';
 import { DocumentList } from './documents/DocumentList';
 import type { DocumentItem } from './documents/types';
 import { UploadArea } from './documents/UploadArea';
@@ -79,6 +80,7 @@ export function Workspace() {
           <DocumentList documents={documents} onDelete={handleDelete} />
         </section>
       </aside>
+      <ChatPanel hasReadyDocuments={documents.some((document) => document.status === 'READY')} />
     </div>
   );
 }
