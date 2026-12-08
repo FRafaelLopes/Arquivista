@@ -427,10 +427,10 @@ export default config;
 
 **Etapa 7 — Publicação**
 
-- [ ] `ci: roda testes no github actions`
-- [ ] `docs(readme): descreve instalação, arquitetura e decisões`
-- [ ] `docs(readme): adiciona tutorial de uso`
-- [ ] `chore: configura release-please e publica v0.1.0`
+- [x] `ci: roda testes no github actions`
+- [x] `docs(readme): descreve instalação, arquitetura e decisões`
+- [x] `docs(readme): adiciona tutorial de uso`
+- [x] `chore: configura release-please e publica v0.1.0`
 
 ---
 
