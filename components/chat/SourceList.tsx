@@ -68,7 +68,7 @@ export function SourceList({ sources, open, onToggle }: Props) {
           {!excerpt || excerpt.status === 'loading'
             ? 'Carregando trecho…'
             : excerpt.status === 'error'
-              ? 'Não foi possível carregar o trecho.'
+              ? 'Trecho indisponível. O documento pode ter sido excluído.'
               : excerpt.content}
         </blockquote>
       )}

@@ -8,10 +8,10 @@ import { ask } from './ask';
 import { SourceList } from './SourceList';
 
 // Painel de conversa: campo da pergunta, respostas em streaming e fontes clicáveis.
-// A conversa fica só na tela (não é salva no banco).
+// A conversa é salva no banco pelo servidor; ao abrir uma conversa salva, ela é carregada aqui.
 
 type Message = {
-  id: number;
+  id: string;
   question: string;
   answer: string;
   sources: Source[];
@@ -24,6 +24,19 @@ type Props = {
   documents: DocumentItem[]; // só os prontos
   selected: DocumentItem | null; // filtro por documento (RF08)
   onSelect: (id: string | null) => void;
+  conversationId: string | null; // conversa aberta; null = nova
+  onConversationChange: (id: string) => void; // o servidor criou a conversa
+  onAnswered: () => void; // resposta salva: a lista de conversas pode ser atualizada
+};
+
+type SavedConversation = {
+  messages: {
+    id: string;
+    question: string;
+    answer: string;
+    sources: Source[];
+    scope: string | null;
+  }[];
 };
 
 const CITATION = /\[(\d+)\]/g;
@@ -73,11 +86,22 @@ function AnswerText({ message, onCite }: { message: Message; onCite: (number: nu
   );
 }
 
-export function ChatPanel({ documents, selected, onSelect }: Props) {
+export function ChatPanel({
+  documents,
+  selected,
+  onSelect,
+  conversationId,
+  onConversationChange,
+  onAnswered,
+}: Props) {
   const hasReadyDocuments = documents.length > 0;
   const [messages, setMessages] = useState<Message[]>([]);
+  // A conversa que estava aberta quando o painel apareceu (o painel é recriado ao trocar).
+  const [initialId] = useState(conversationId);
+  const [loading, setLoading] = useState(initialId !== null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [question, setQuestion] = useState('');
-  const [openSource, setOpenSource] = useState<Record<number, number | null>>({});
+  const [openSource, setOpenSource] = useState<Record<string, number | null>>({});
   const bottomRef = useRef<HTMLDivElement>(null);
   const busy = messages.some((message) => message.status === 'streaming');
 
@@ -87,7 +111,26 @@ export function ChatPanel({ documents, selected, onSelect }: Props) {
     bottomRef.current?.scrollIntoView({ block: 'end' });
   }, [messages.length, lastAnswer]);
 
-  function update(id: number, change: (message: Message) => Partial<Message>) {
+  // Carrega as mensagens de uma conversa salva.
+  useEffect(() => {
+    if (!initialId) return;
+    let active = true;
+    fetch(`/api/conversations/${initialId}`)
+      .then((res) => (res.ok ? (res.json() as Promise<SavedConversation>) : Promise.reject()))
+      .then((conversation) => {
+        if (!active) return;
+        setMessages(
+          conversation.messages.map((message) => ({ ...message, status: 'done' as const })),
+        );
+      })
+      .catch(() => active && setLoadError('Não foi possível carregar a conversa.'))
+      .finally(() => active && setLoading(false));
+    return () => {
+      active = false;
+    };
+  }, [initialId]);
+
+  function update(id: string, change: (message: Message) => Partial<Message>) {
     setMessages((list) =>
       list.map((message) => (message.id === id ? { ...message, ...change(message) } : message)),
     );
@@ -96,9 +139,9 @@ export function ChatPanel({ documents, selected, onSelect }: Props) {
   async function submit(event?: FormEvent) {
     event?.preventDefault();
     const text = question.trim();
-    if (!text || busy) return;
+    if (!text || busy || loading) return;
 
-    const id = Date.now();
+    const id = `local-${Date.now()}`;
     setMessages((list) => [
       ...list,
       {
@@ -113,11 +156,20 @@ export function ChatPanel({ documents, selected, onSelect }: Props) {
     setQuestion('');
 
     try {
-      await ask(text, selected?.id, {
-        onSources: (sources) => update(id, () => ({ sources })),
-        onText: (piece) => update(id, (message) => ({ answer: message.answer + piece })),
-      });
+      await ask(
+        { question: text, documentId: selected?.id, conversationId: conversationId ?? undefined },
+        {
+          onStart: (info) => {
+            update(id, () => ({ sources: info.sources }));
+            if (info.conversationId && info.conversationId !== conversationId) {
+              onConversationChange(info.conversationId);
+            }
+          },
+          onText: (piece) => update(id, (message) => ({ answer: message.answer + piece })),
+        },
+      );
       update(id, () => ({ status: 'done' }));
+      onAnswered();
     } catch (error) {
       update(id, () => ({ status: 'error', error: (error as Error).message }));
     }
@@ -131,7 +183,7 @@ export function ChatPanel({ documents, selected, onSelect }: Props) {
     }
   }
 
-  function toggleSource(messageId: number, number: number) {
+  function toggleSource(messageId: string, number: number) {
     setOpenSource((all) => ({ ...all, [messageId]: all[messageId] === number ? null : number }));
   }
 
@@ -141,7 +193,14 @@ export function ChatPanel({ documents, selected, onSelect }: Props) {
       className="flex min-h-[60vh] flex-col rounded-xl border border-zinc-200 lg:h-[calc(100dvh-8.5rem)] dark:border-zinc-800"
     >
       <div className="flex-1 space-y-6 overflow-y-auto p-4">
-        {messages.length === 0 && (
+        {loading && <p className="text-center text-sm text-zinc-500">Carregando conversa…</p>}
+        {loadError && (
+          <p className="text-center text-sm text-red-600 dark:text-red-400" role="alert">
+            {loadError}
+          </p>
+        )}
+
+        {!loading && !loadError && messages.length === 0 && (
           <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-sm text-zinc-500">
             <p className="text-base font-medium text-zinc-700 dark:text-zinc-300">
               {hasReadyDocuments ? 'Faça uma pergunta' : 'Envie um PDF para começar'}
@@ -220,7 +279,7 @@ export function ChatPanel({ documents, selected, onSelect }: Props) {
           />
           <button
             type="submit"
-            disabled={busy || question.trim() === ''}
+            disabled={busy || loading || question.trim() === ''}
             className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-40 dark:bg-zinc-100 dark:text-zinc-900"
           >
             Perguntar
