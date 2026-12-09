@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.3.2](https://github.com/FRafaelLopes/Arquivista/compare/v0.3.1...v0.3.2) (2026-12-09)
+
+
+### Desempenho
+
+* **ai:** prepara o modelo e o banco ao iniciar o servidor ([f3b3b0d](https://github.com/FRafaelLopes/Arquivista/commit/f3b3b0d0c07bd13c5492d16923564d1ccc66bebb))
+* **chat:** reduz as consultas ao banco em cada pergunta ([193afde](https://github.com/FRafaelLopes/Arquivista/commit/193afdee509c4fa2177aebcdd16de5008a104e03))
+* **llm:** reescreve perguntas com menos raciocínio ([022f198](https://github.com/FRafaelLopes/Arquivista/commit/022f19842384aadf88e3bc6ac87ececb0f3cd3a6))
+
+
+### Documentação
+
+* **spec:** descreve o aquecimento do servidor ([347e70c](https://github.com/FRafaelLopes/Arquivista/commit/347e70ce833f9782754cca1e5608a645bed4b687))
+
 ## [0.3.1](https://github.com/FRafaelLopes/Arquivista/compare/v0.3.0...v0.3.1) (2026-12-09)
 
 
