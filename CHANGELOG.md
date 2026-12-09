@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.3](https://github.com/FRafaelLopes/Arquivista/compare/v0.3.2...v0.3.3) (2026-12-09)
+
+
+### Documentação
+
+* **readme:** adiciona as vantagens do projeto ([06503fd](https://github.com/FRafaelLopes/Arquivista/commit/06503fd2ed381e486185224d441073943d06be5d))
+
 ## [0.3.2](https://github.com/FRafaelLopes/Arquivista/compare/v0.3.1...v0.3.2) (2026-12-09)
 
 
