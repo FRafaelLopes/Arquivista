@@ -50,6 +50,7 @@ function fakeDeps(chunks: SimilarChunk[], answer: string[] = ['ok']) {
     embedQuery: vi.fn<AnswerDeps['embedQuery']>().mockResolvedValue([0.1, 0.2]),
     searchSimilar: vi.fn<AnswerDeps['searchSimilar']>().mockResolvedValue(chunks),
     streamChat: vi.fn<AnswerDeps['streamChat']>().mockResolvedValue(streamOf(answer)),
+    completeChat: vi.fn<AnswerDeps['completeChat']>().mockResolvedValue(''),
   };
 }
 
@@ -86,7 +87,7 @@ describe('answerQuestion', () => {
   it('sem trecho parecido, responde "não encontrei" sem chamar o modelo', async () => {
     const deps = fakeDeps([]);
 
-    const { sources, stream } = await answerQuestion('Qual a capital da França?', undefined, deps);
+    const { sources, stream } = await answerQuestion('Qual a capital da França?', {}, deps);
 
     expect(await readAll(stream)).toBe('Não encontrei isso nos documentos enviados.');
     expect(sources).toEqual([]);
@@ -96,7 +97,7 @@ describe('answerQuestion', () => {
   it('busca com os limites do .env e repassa o filtro por documento', async () => {
     const deps = fakeDeps([]);
 
-    await answerQuestion('Pergunta', 'd1', deps);
+    await answerQuestion('Pergunta', { documentId: 'd1' }, deps);
 
     expect(deps.searchSimilar).toHaveBeenCalledWith([0.1, 0.2], {
       topK: 5,
@@ -111,7 +112,7 @@ describe('answerQuestion', () => {
       ['A taxa é R$ 85,00 ', '[1].'],
     );
 
-    const { sources, stream } = await answerQuestion('Quanto custa?', undefined, deps);
+    const { sources, stream } = await answerQuestion('Quanto custa?', {}, deps);
 
     expect(await readAll(stream)).toBe('A taxa é R$ 85,00 [1].');
     expect(sources).toEqual([
@@ -137,8 +138,40 @@ describe('answerQuestion', () => {
   it('padroniza colchetes largos 【1】 para [1]', async () => {
     const deps = fakeDeps([chunk()], ['A taxa é R$ 85,00【', '1】.']);
 
-    const { stream } = await answerQuestion('Quanto custa?', undefined, deps);
+    const { stream } = await answerQuestion('Quanto custa?', {}, deps);
 
     expect(await readAll(stream)).toBe('A taxa é R$ 85,00[1].');
+  });
+});
+
+describe('perguntas de acompanhamento', () => {
+  const history = [
+    { question: 'Qual é a taxa de inscrição?', answer: 'A taxa é de R$ 85,00 [1].' },
+  ];
+
+  it('busca com a pergunta reescrita, mas responde à pergunta original com a conversa', async () => {
+    const deps = fakeDeps([chunk()]);
+    deps.completeChat.mockResolvedValue('Até quando posso pagar a taxa de inscrição?');
+
+    await answerQuestion('E até quando pago?', { history }, deps);
+
+    expect(deps.embedQuery).toHaveBeenCalledWith('Até quando posso pagar a taxa de inscrição?');
+    const messages = deps.streamChat.mock.calls[0][0];
+    expect(messages.map((message) => message.role)).toEqual([
+      'system',
+      'user',
+      'assistant',
+      'user',
+    ]);
+    expect(messages[2].content).toBe('A taxa é de R$ 85,00.'); // sem o [1] antigo
+    expect(messages[3].content).toContain('Pergunta: E até quando pago?');
+  });
+
+  it('sem conversa anterior, não chama o modelo para reescrever', async () => {
+    const deps = fakeDeps([chunk()]);
+    await answerQuestion('Quanto custa?', {}, deps);
+
+    expect(deps.completeChat).not.toHaveBeenCalled();
+    expect(deps.embedQuery).toHaveBeenCalledWith('Quanto custa?');
   });
 });

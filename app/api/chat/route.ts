@@ -1,10 +1,12 @@
 import { z } from 'zod';
 import { GroqError } from '@/lib/ai/groq';
 import { answerQuestion } from '@/lib/chat/answer';
+import { HISTORY_TURNS } from '@/lib/chat/prompt';
 import {
   collectText,
   conversationExists,
   createConversation,
+  recentTurns,
   saveMessage,
   scopeName,
 } from '@/lib/chat/conversations';
@@ -35,7 +37,11 @@ export async function POST(request: Request) {
   }
 
   try {
-    const { sources, stream } = await answerQuestion(question, documentId);
+    // Numa conversa que já existe, as últimas perguntas ajudam a entender a nova.
+    const history = parsed.data.conversationId
+      ? await recentTurns(parsed.data.conversationId, HISTORY_TURNS)
+      : [];
+    const { sources, stream } = await answerQuestion(question, { documentId, history });
 
     // A conversa nova só é criada depois que o Groq respondeu, para não sobrar conversa vazia.
     const conversationId = parsed.data.conversationId ?? (await createConversation(question)).id;
