@@ -28,7 +28,15 @@ Achar uma informação em PDFs longos, como editais, leis ou manuais, toma tempo
 
 O projeto implementa **RAG** (_Retrieval-Augmented Generation_) de ponta a ponta: primeiro busca os trechos relevantes e só depois pede para a IA responder com base neles.
 
-**Custo zero:** nenhuma API paga e nada de Docker. Os embeddings rodam no seu computador; as respostas vêm do plano gratuito do Groq; o banco fica no plano gratuito do Neon.
+## Vantagens
+
+- **Não inventa.** Toda resposta cita o documento e a página, e cada citação abre o trecho exato do PDF para conferir. Se a resposta não estiver nos documentos, ele diz isso em vez de improvisar.
+- **Custo zero.** Nenhuma API paga, nenhum cartão de crédito e nada de Docker. As respostas vêm do plano gratuito do Groq, e o banco fica no plano gratuito do Neon.
+- **Privacidade cuidada.** O texto dos PDFs fica no seu próprio banco Neon, e os embeddings e o OCR rodam no seu computador. O Groq recebe só os trechos usados em cada pergunta. O app só aceita conexões do próprio computador, então ninguém da sua rede abre os seus documentos.
+- **Lê até PDF escaneado.** Páginas que são só imagem passam por OCR, também no seu computador.
+- **Conversa de verdade.** Entende perguntas como "e onde vai ser?" a partir das anteriores, e as conversas ficam salvas para retomar depois.
+- **Feito para o português.** O modelo de embeddings foi escolhido depois de comparar quatro opções com perguntas em português.
+- **Fácil de usar.** Dois cliques em `iniciar.cmd` conferem a configuração, atualizam o banco e abrem o navegador.
 
 ## Funcionalidades
 
