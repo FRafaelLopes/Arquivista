@@ -64,13 +64,12 @@ Coloque este arquivo na raiz do repositório `arquivista/`. Ele é a fonte de ve
 - Resposta em streaming (aparece enquanto é gerada), com citação de documento e página
 - Responder "não encontrei nos documentos" quando não houver trecho relevante
 - Conversas salvas no banco, que podem ser reabertas e excluídas (etapa 8, depois do MVP)
+- OCR de páginas escaneadas e perguntas de acompanhamento (etapa 9, depois do MVP)
 
 **Fica de fora (melhorias futuras)**
 
 - Login e múltiplos usuários
-- PDFs escaneados (imagem), que exigiriam OCR
 - Outros formatos: DOCX, TXT, páginas web
-- Perguntas de acompanhamento (a IA usar as perguntas anteriores da conversa)
 - Deploy online
 - Modo 100% offline, com respostas geradas por um modelo local (por exemplo, Ollama)
 
@@ -80,24 +79,25 @@ Coloque este arquivo na raiz do repositório `arquivista/`. Ele é a fonte de ve
 
 Um requisito só está pronto quando o critério de aceite dele passa.
 
-| ID    | Requisito                 | Critério de aceite                                                                                  |
-| ----- | ------------------------- | --------------------------------------------------------------------------------------------------- |
-| RF01  | Enviar PDF                | Arquivo .pdf de até 20 MB aparece na lista como "processando" e depois como "pronto"                |
-| RF02  | Rejeitar arquivo inválido | Arquivo que não é PDF, ou maior que 20 MB, mostra mensagem de erro e não é salvo                    |
-| RF03  | PDF sem texto             | PDF escaneado fica com status "erro" e a mensagem "PDF sem texto extraível"                         |
-| RF04  | Listar documentos         | Lista mostra nome, número de páginas, status e data de envio                                        |
-| RF05  | Excluir documento         | Documento e todos os seus trechos somem do banco e da lista                                         |
-| RF06  | Perguntar                 | Resposta começa a aparecer em até 30 s num PC sem GPU                                               |
-| RF07  | Citar fonte               | Toda resposta lista os trechos usados no formato "nome.pdf, p. 12"                                  |
-| RF08  | Filtrar por documento     | Com um documento selecionado, só trechos dele são usados                                            |
-| RF09  | Sem resposta              | Pergunta fora do conteúdo dos PDFs recebe "Não encontrei isso nos documentos enviados"              |
-| RF10  | Salvar conversas          | Depois de recarregar a página, a conversa aparece na lista e abre com perguntas, respostas e fontes |
-| RF11  | Excluir conversa          | A conversa e as mensagens dela somem do banco e da lista                                            |
-| RNF05 | Iniciar fácil             | `pnpm iniciar` (ou dois cliques em `iniciar.cmd`) confere o `.env`, atualiza o banco e abre o app   |
-| RNF01 | Qualidade de código       | `pnpm lint` e `pnpm test` passam no GitHub Actions a cada push                                      |
-| RNF02 | Commits                   | Commit fora do padrão Conventional Commits é bloqueado localmente                                   |
-| RNF03 | Configuração              | Chave e modelo do Groq, URL do banco e ajustes da busca ficam no `.env`; existe um `.env.example`   |
-| RNF04 | Configuração inválida     | Com uma variável obrigatória faltando, a aplicação para com uma mensagem dizendo qual é             |
+| ID    | Requisito                  | Critério de aceite                                                                                           |
+| ----- | -------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| RF01  | Enviar PDF                 | Arquivo .pdf de até 20 MB aparece na lista como "processando" e depois como "pronto"                         |
+| RF02  | Rejeitar arquivo inválido  | Arquivo que não é PDF, ou maior que 20 MB, mostra mensagem de erro e não é salvo                             |
+| RF03  | PDF escaneado              | Páginas sem texto passam por OCR; se nem o OCR achar texto, o status fica "erro" com "PDF sem texto legível" |
+| RF04  | Listar documentos          | Lista mostra nome, número de páginas, status e data de envio                                                 |
+| RF05  | Excluir documento          | Documento e todos os seus trechos somem do banco e da lista                                                  |
+| RF06  | Perguntar                  | Resposta começa a aparecer em até 30 s num PC sem GPU                                                        |
+| RF07  | Citar fonte                | Toda resposta lista os trechos usados no formato "nome.pdf, p. 12"                                           |
+| RF08  | Filtrar por documento      | Com um documento selecionado, só trechos dele são usados                                                     |
+| RF09  | Sem resposta               | Pergunta fora do conteúdo dos PDFs recebe "Não encontrei isso nos documentos enviados"                       |
+| RF10  | Salvar conversas           | Depois de recarregar a página, a conversa aparece na lista e abre com perguntas, respostas e fontes          |
+| RF11  | Excluir conversa           | A conversa e as mensagens dela somem do banco e da lista                                                     |
+| RF12  | Pergunta de acompanhamento | Na mesma conversa, "e onde vai ser?" é respondida a partir das perguntas anteriores                          |
+| RNF05 | Iniciar fácil              | `pnpm iniciar` (ou dois cliques em `iniciar.cmd`) confere o `.env`, atualiza o banco e abre o app            |
+| RNF01 | Qualidade de código        | `pnpm lint` e `pnpm test` passam no GitHub Actions a cada push                                               |
+| RNF02 | Commits                    | Commit fora do padrão Conventional Commits é bloqueado localmente                                            |
+| RNF03 | Configuração               | Chave e modelo do Groq, URL do banco e ajustes da busca ficam no `.env`; existe um `.env.example`            |
+| RNF04 | Configuração inválida      | Com uma variável obrigatória faltando, a aplicação para com uma mensagem dizendo qual é                      |
 
 ---
 
@@ -134,21 +134,21 @@ O navegador só fala com o Next.js. O Next.js gera os vetores no próprio servid
 - Os trechos dos PDFs usados em cada pergunta são enviados para o Groq. Não use com documentos sigilosos.
 - O plano gratuito tem limite de requisições; ao estourar, o Groq responde `429` e a rota de chat repassa a mensagem de erro.
 
-| Camada         | Ferramenta                                            |
-| -------------- | ----------------------------------------------------- |
-| Framework      | Next.js (App Router) + TypeScript                     |
-| Interface      | Tailwind CSS (sem biblioteca de componentes)          |
-| Banco          | Neon Postgres (plano gratuito) + pgvector             |
-| ORM            | Prisma 7 + `@prisma/adapter-pg`                       |
-| Respostas      | Groq (plano gratuito), modelo `openai/gpt-oss-120b`   |
-| Embeddings     | `@huggingface/transformers` com EmbeddingGemma, local |
-| Leitura de PDF | unpdf                                                 |
-| Validação      | Zod                                                   |
-| Testes         | Vitest                                                |
-| Qualidade      | ESLint + Prettier                                     |
-| Commits        | commitlint + husky + release-please                   |
-| Pacotes        | pnpm                                                  |
-| CI             | GitHub Actions                                        |
+| Camada         | Ferramenta                                              |
+| -------------- | ------------------------------------------------------- |
+| Framework      | Next.js (App Router) + TypeScript                       |
+| Interface      | Tailwind CSS (sem biblioteca de componentes)            |
+| Banco          | Neon Postgres (plano gratuito) + pgvector               |
+| ORM            | Prisma 7 + `@prisma/adapter-pg`                         |
+| Respostas      | Groq (plano gratuito), modelo `openai/gpt-oss-120b`     |
+| Embeddings     | `@huggingface/transformers` com EmbeddingGemma, local   |
+| Leitura de PDF | unpdf; OCR local com `tesseract.js` e `@napi-rs/canvas` |
+| Validação      | Zod                                                     |
+| Testes         | Vitest                                                  |
+| Qualidade      | ESLint + Prettier                                       |
+| Commits        | commitlint + husky + release-please                     |
+| Pacotes        | pnpm                                                    |
+| CI             | GitHub Actions                                          |
 
 ---
 
@@ -239,25 +239,29 @@ model Message {
 
 1. Validar tipo e tamanho do arquivo (RF02).
 2. Criar o `Document` com status `PROCESSING`.
-3. Extrair o texto página por página com `unpdf`. Sem texto, marcar `ERROR` (RF03).
+3. Extrair o texto página por página com `unpdf`. Páginas com menos de 30 caracteres são desenhadas como imagem (`@napi-rs/canvas`, escala 2) e lidas com OCR pelo `tesseract.js` em português; fica o texto mais longo entre os dois. Sem texto nenhum, marcar `ERROR` (RF03).
+   - O OCR roda no próprio computador, sem API. Os dados do português (~2,5 MB) são baixados no primeiro uso e ficam em `node_modules/.cache/tesseract`.
+   - `tesseract.js` e `@napi-rs/canvas` ficam em `serverExternalPackages` no `next.config.ts`, porque usam threads e código nativo do Node.
 4. Dividir cada página em trechos de cerca de 1.000 caracteres, com 200 de sobreposição.
 5. Gerar o embedding de cada trecho com o EmbeddingGemma, no próprio servidor.
 6. Salvar os trechos com página e vetor; marcar o documento como `READY`.
 
 **Pergunta**
 
-1. Gerar o embedding da pergunta com o mesmo modelo.
-2. Buscar no pgvector os 5 trechos mais parecidos (distância de cosseno, operador `<=>`), filtrando por documento se houver seleção (RF08).
-3. Se nenhum trecho passar do limite de similaridade, responder "Não encontrei isso nos documentos enviados" sem chamar o LLM (RF09).
-4. Montar o prompt: instruções + trechos numerados [1] a [5] com nome e página + pergunta.
-5. Enviar ao Groq e transmitir a resposta em streaming.
-6. Mostrar abaixo da resposta as fontes citadas (RF07).
+1. Numa conversa que já existe, carregar as 3 últimas perguntas e respostas. Se houver alguma, pedir ao Groq (sem streaming) que reescreva a pergunta de forma completa, para a busca (RF12). Exemplo: "e onde vai ser?" vira "Onde vai ser a vacinação contra a gripe?".
+2. Gerar o embedding da pergunta (a reescrita, se houver) com o mesmo modelo.
+3. Buscar no pgvector os 5 trechos mais parecidos (distância de cosseno, operador `<=>`), filtrando por documento se houver seleção (RF08).
+4. Se nenhum trecho passar do limite de similaridade, responder "Não encontrei isso nos documentos enviados" sem chamar o LLM (RF09).
+5. Montar o prompt: instruções + últimas perguntas e respostas da conversa (sem os [n] antigos) + trechos numerados [1] a [5] com nome e página + pergunta original.
+6. Enviar ao Groq e transmitir a resposta em streaming.
+7. Mostrar abaixo da resposta as fontes citadas (RF07).
 
 **Regras do prompt**
 
 - Responder só com base nos trechos fornecidos, em português.
 - Indicar o número do trecho usado, por exemplo [2].
 - Se os trechos não tiverem a resposta, dizer isso em vez de inventar.
+- Usar a conversa anterior só para entender a pergunta; as informações vêm dos trechos.
 
 ### Variáveis de ambiente (`.env.example`)
 
@@ -329,11 +333,13 @@ arquivista/
 │   │   └── groq.ts                  # gera a resposta em streaming pelo Groq
 │   ├── documents/
 │   │   ├── pdf.ts                   # extração de texto por página
+│   │   ├── ocr.ts                   # OCR das páginas escaneadas (tesseract.js)
 │   │   ├── chunker.ts               # divisão em trechos
 │   │   └── ingest.ts                # fluxo completo: PDF → trechos → banco
 │   ├── chat/
 │   │   ├── prompt.ts                # montagem do prompt com trechos numerados
 │   │   ├── answer.ts                # fluxo completo: pergunta → busca → resposta
+│   │   ├── followup.ts              # reescreve perguntas de acompanhamento
 │   │   └── conversations.ts         # salvar, listar, abrir e excluir conversas
 │   └── generated/prisma/            # cliente gerado pelo Prisma (fora do Git)
 ├── prisma/
@@ -477,6 +483,11 @@ export default config;
 - [x] `feat(chat): salva as respostas e cria rotas de conversas`
 - [x] `feat(ui): adiciona lista de conversas`
 - [x] `feat(app): inicia o projeto com um comando só`
+
+**Etapa 9 — OCR e perguntas de acompanhamento**
+
+- [x] `feat(pdf): lê páginas escaneadas com ocr`
+- [x] `feat(chat): entende perguntas de acompanhamento`
 
 ---
 

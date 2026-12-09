@@ -81,9 +81,8 @@ git branch -d feat/nome-da-mudanca
 
 ## Ideias para próximas versões
 
-- **Perguntas de acompanhamento:** usar as perguntas anteriores da conversa salva como contexto.
 - **Login:** junto com a hospedagem online, separando documentos e conversas por pessoa.
-- **OCR para PDFs escaneados:** hoje esses arquivos dão erro de "PDF sem texto extraível".
+- **Outros formatos:** DOCX e TXT, além de PDF.
 - **Perguntar a vários documentos de uma vez:** hoje o filtro aceita um documento ou todos.
 - **Renomear documentos.**
 - **Versão de celular:** como PWA. Hoje o layout já se adapta a telas pequenas.
