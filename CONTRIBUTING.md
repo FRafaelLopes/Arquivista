@@ -72,6 +72,14 @@ git pull
 git branch -d feat/nome-da-mudanca
 ```
 
+## Atualizações automáticas (Dependabot)
+
+Toda segunda-feira, o Dependabot confere se saiu versão nova das bibliotecas e abre um PR com o título `chore(deps): ...`. As atualizações pequenas (minor e patch) vêm juntas num PR só. As grandes (major, como Next.js 16 → 17) vêm em PRs separados. Uma vez por mês ele faz o mesmo com as ações do CI.
+
+- **CI verde:** faça o merge com **Rebase and merge**. Esses PRs não geram versão nova do Arquivista.
+- **CI vermelho:** a atualização quebrou algo. Deixe o PR aberto e corrija numa branch, ou feche o PR para pular essa versão.
+- **Major do Next.js:** antes do merge, leia o guia de atualização em `node_modules/next/dist/docs/`, como pede o `AGENTS.md`.
+
 ## Cuidados
 
 - **Nunca envie o `.env`.** Ele guarda as chaves do Groq e do banco e já está no `.gitignore`.
