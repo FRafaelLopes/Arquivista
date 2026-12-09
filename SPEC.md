@@ -127,6 +127,8 @@ O navegador só fala com o Next.js. O Next.js gera os vetores no próprio servid
 
 **Embeddings locais:** o modelo EmbeddingGemma (`onnx-community/embeddinggemma-300m-ONNX`, multilíngue) roda dentro do Next.js com a biblioteca `@huggingface/transformers`. Na primeira vez, ele é baixado automaticamente (cerca de 300 MB) e fica guardado em cache. Não há nada para instalar à parte. O modelo fica fixo no código (`lib/ai/embeddings.ts`), não no `.env`: trocar de modelo exige reprocessar todos os PDFs.
 
+**Aquecimento:** carregar o modelo (~5 s) e acordar o banco do Neon, que dorme quando fica parado (~2-3 s), deixava a primeira pergunta lenta. Por isso `instrumentation.ts` chama `lib/warmup.ts` assim que o servidor sobe: os dois são preparados em segundo plano, sem atrasar a abertura, e o `next build` pula essa etapa. Medido: a primeira pergunta caiu de ~9 s para ~2 s até o início da resposta.
+
 > Por que EmbeddingGemma: em testes com perguntas em português, o `nomic-embed-text-v1.5` (treinado sobretudo em inglês) deu nota maior a perguntas sem relação do que à pergunta certa. O EmbeddingGemma acertou 5 de 5 e separou bem perguntas relevantes (similaridade ≥ 0,48) de irrelevantes (≤ 0,23), com a mesma velocidade.
 
 **Respostas pelo Groq:** o Groq é um serviço em nuvem com plano gratuito e API compatível com a da OpenAI. A chamada é feita com `fetch`, sem biblioteca extra.
@@ -342,10 +344,12 @@ arquivista/
 │   │   ├── answer.ts                # fluxo completo: pergunta → busca → resposta
 │   │   ├── followup.ts              # reescreve perguntas de acompanhamento
 │   │   └── conversations.ts         # salvar, listar, abrir e excluir conversas
+│   ├── warmup.ts                    # prepara modelo e banco ao iniciar o servidor
 │   └── generated/prisma/            # cliente gerado pelo Prisma (fora do Git)
 ├── prisma/
 │   ├── schema.prisma
 │   └── migrations/
+├── instrumentation.ts               # roda o aquecimento quando o servidor inicia
 ├── scripts/iniciar.mjs              # inicia tudo com um comando (pnpm iniciar)
 ├── iniciar.cmd                      # o mesmo, com dois cliques no Windows
 ├── tests/                           # chunker, prompt, validações, conversas
