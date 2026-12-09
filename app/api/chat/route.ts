@@ -4,7 +4,6 @@ import { answerQuestion } from '@/lib/chat/answer';
 import { HISTORY_TURNS } from '@/lib/chat/prompt';
 import {
   collectText,
-  conversationExists,
   createConversation,
   recentTurns,
   saveMessage,
@@ -32,20 +31,23 @@ export async function POST(request: Request) {
   }
   const { question, documentId } = parsed.data;
 
-  if (parsed.data.conversationId && !(await conversationExists(parsed.data.conversationId))) {
+  // Numa conversa que já existe, as últimas perguntas ajudam a entender a nova.
+  const history = parsed.data.conversationId
+    ? await recentTurns(parsed.data.conversationId, HISTORY_TURNS)
+    : [];
+  if (history === null) {
     return Response.json({ error: 'Conversa não encontrada' }, { status: 404 });
   }
 
   try {
-    // Numa conversa que já existe, as últimas perguntas ajudam a entender a nova.
-    const history = parsed.data.conversationId
-      ? await recentTurns(parsed.data.conversationId, HISTORY_TURNS)
-      : [];
-    const { sources, stream } = await answerQuestion(question, { documentId, history });
+    // O nome do documento filtrado é buscado ao mesmo tempo que a resposta.
+    const [{ sources, stream }, scope] = await Promise.all([
+      answerQuestion(question, { documentId, history }),
+      scopeName(documentId),
+    ]);
 
     // A conversa nova só é criada depois que o Groq respondeu, para não sobrar conversa vazia.
     const conversationId = parsed.data.conversationId ?? (await createConversation(question)).id;
-    const scope = await scopeName(documentId);
 
     const saved = stream.pipeThrough(
       collectText((answer) => saveMessage(conversationId, { question, answer, sources, scope })),
