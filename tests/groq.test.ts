@@ -119,6 +119,17 @@ describe('completeChat', () => {
     expect(body.stream).toBe(false);
   });
 
+  it('pede pouco raciocínio aos modelos gpt-oss, e nada aos outros', async () => {
+    const reply = () => Response.json({ choices: [{ message: { content: 'ok' } }] });
+    const gptOss = vi.fn<typeof fetch>().mockImplementation(async () => reply());
+    await completeChat(messages, { ...config, model: 'openai/gpt-oss-120b', fetch: gptOss });
+    expect(JSON.parse(String(gptOss.mock.calls[0][1]?.body)).reasoning_effort).toBe('low');
+
+    const other = vi.fn<typeof fetch>().mockImplementation(async () => reply());
+    await completeChat(messages, { ...config, fetch: other });
+    expect(JSON.parse(String(other.mock.calls[0][1]?.body))).not.toHaveProperty('reasoning_effort');
+  });
+
   it('limite estourado vira GroqError 429', async () => {
     const doFetch = fakeFetch(new Response('{}', { status: 429 }));
     await expect(completeChat(messages, { ...config, fetch: doFetch })).rejects.toMatchObject({

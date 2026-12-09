@@ -82,7 +82,17 @@ export async function completeChat(
   messages: ChatMessage[],
   config: GroqConfig = configFromEnv(),
 ): Promise<string> {
-  const response = await postChat({ messages, stream: false, temperature: 0 }, config);
+  const response = await postChat(
+    {
+      messages,
+      stream: false,
+      temperature: 0,
+      // Os modelos gpt-oss "pensam" antes de responder; para uma tarefa curta,
+      // pensar pouco deixa a resposta mais rápida sem perder qualidade.
+      ...(config.model.startsWith('openai/gpt-oss') ? { reasoning_effort: 'low' } : {}),
+    },
+    config,
+  );
   const body = await response.json().catch(() => null);
   const content = body?.choices?.[0]?.message?.content;
   return typeof content === 'string' ? content.trim() : '';
