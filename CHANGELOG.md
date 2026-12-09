@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/FRafaelLopes/Arquivista/compare/v0.3.0...v0.3.1) (2026-12-09)
+
+
+### Correções
+
+* **app:** aceita conexões só deste computador ([956bf6b](https://github.com/FRafaelLopes/Arquivista/commit/956bf6b18c394f38272477a2c31e76fbec947553))
+
 ## [0.3.0](https://github.com/FRafaelLopes/Arquivista/compare/v0.2.1...v0.3.0) (2026-12-09)
 
 
