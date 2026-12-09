@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.3.0](https://github.com/FRafaelLopes/Arquivista/compare/v0.2.1...v0.3.0) (2026-12-09)
+
+
+### Funcionalidades
+
+* **chat:** entende perguntas de acompanhamento ([19c58ef](https://github.com/FRafaelLopes/Arquivista/commit/19c58ef5ebfdf736cde086de22d7b44b69f53e62))
+* **pdf:** lê páginas escaneadas com ocr ([011664d](https://github.com/FRafaelLopes/Arquivista/commit/011664d846079a309f9216f1a8b71f8f2bdb289c))
+
+
+### Documentação
+
+* descreve ocr e perguntas de acompanhamento ([90066ad](https://github.com/FRafaelLopes/Arquivista/commit/90066ad739cab39817bb1946292524f8a7899e2f))
+
 ## [0.2.1](https://github.com/FRafaelLopes/Arquivista/compare/v0.2.0...v0.2.1) (2026-12-08)
 
 
