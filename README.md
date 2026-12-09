@@ -188,6 +188,8 @@ tests/                       # Vitest
 
 Os PDFs e os vetores ficam no seu banco Neon. Os trechos usados em cada pergunta são enviados ao Groq para gerar a resposta, então não use o Arquivista com documentos sigilosos.
 
+A aplicação só aceita conexões do próprio computador (`127.0.0.1`): outros aparelhos da mesma rede Wi-Fi ou VPN não conseguem abri-la. Como não há login, não troque isso por `-H 0.0.0.0` numa rede em que você não confia.
+
 ## Limitações e próximos passos
 
 - O OCR depende da qualidade da imagem: digitalizações tortas, manuscritos ou com baixa resolução podem sair com erros

@@ -132,6 +132,7 @@ O navegador só fala com o Next.js. O Next.js gera os vetores no próprio servid
 **Respostas pelo Groq:** o Groq é um serviço em nuvem com plano gratuito e API compatível com a da OpenAI. A chamada é feita com `fetch`, sem biblioteca extra.
 
 - Os trechos dos PDFs usados em cada pergunta são enviados para o Groq. Não use com documentos sigilosos.
+- Sem login, o servidor escuta só em `127.0.0.1` (`next dev -H 127.0.0.1`): outros aparelhos da rede local ou de uma VPN não acessam os documentos. O padrão do Next.js (`0.0.0.0`) abriria o app para a rede inteira.
 - O plano gratuito tem limite de requisições; ao estourar, o Groq responde `429` e a rota de chat repassa a mensagem de erro.
 
 | Camada         | Ferramenta                                              |
