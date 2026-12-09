@@ -32,30 +32,33 @@ O projeto implementa **RAG** (_Retrieval-Augmented Generation_) de ponta a ponta
 
 ## Funcionalidades
 
-- Envio de PDFs com texto (até 20 MB), com status "processando", "pronto" ou "erro"
+- Envio de PDFs (até 20 MB), com status "processando", "pronto" ou "erro"
+- PDFs escaneados também funcionam: as páginas que são só imagem passam por OCR, no seu computador
 - Respostas em streaming (aparecem enquanto são escritas), em português
 - Fontes clicáveis: cada `[1]` da resposta abre o trecho exato do PDF
 - Filtro para perguntar sobre um documento só ou sobre todos
 - Conversas salvas no banco: dá para voltar a uma conversa antiga, com as fontes, ou começar outra
+- Perguntas de acompanhamento: na mesma conversa, "e onde vai ser?" é entendida a partir das perguntas anteriores
 - "Não encontrei isso nos documentos enviados" quando a resposta não está nos PDFs, sem nem chamar a IA
 - Tema claro e escuro, seguindo o sistema
 
 ## Como funciona
 
-**Ao enviar um PDF**, o texto é extraído página por página, dividido em trechos de ~1.000 caracteres (com 200 de sobreposição, para não perder frases na "emenda") e cada trecho vira um vetor de 768 números, que representa o seu significado.
+**Ao enviar um PDF**, o texto é extraído página por página (as páginas sem texto, como as escaneadas, são lidas com OCR pelo Tesseract), dividido em trechos de ~1.000 caracteres (com 200 de sobreposição, para não perder frases na "emenda") e cada trecho vira um vetor de 768 números, que representa o seu significado.
 
-**Ao perguntar**, a pergunta também vira um vetor. O banco encontra os trechos com vetores mais próximos (distância de cosseno no pgvector) e só esses trechos, numerados, vão para o modelo de linguagem, com a instrução de responder apenas com base neles e citar o número de cada um.
+**Ao perguntar**, se a conversa já tem perguntas, o Groq primeiro reescreve a nova de forma completa ("e onde vai ser?" vira "Onde vai ser a vacinação contra a gripe?"). Depois a pergunta também vira um vetor. O banco encontra os trechos com vetores mais próximos (distância de cosseno no pgvector) e só esses trechos, numerados, vão para o modelo de linguagem, com a instrução de responder apenas com base neles e citar o número de cada um.
 
 ```mermaid
 flowchart LR
   subgraph Envio
-    A[PDF] --> B[Texto por página<br/>unpdf]
+    A[PDF] --> B[Texto por página<br/>unpdf + OCR]
     B --> C[Trechos de ~1.000<br/>caracteres]
     C --> D[Embeddings<br/>EmbeddingGemma]
     D --> E[(Neon Postgres<br/>pgvector)]
   end
   subgraph Pergunta
-    F[Pergunta] --> G[Embedding]
+    F[Pergunta] --> F2[Reescrita com<br/>a conversa]
+    F2 --> G[Embedding]
     G --> H{Trechos<br/>parecidos?}
     E -.busca.-> H
     H -- não --> I[Não encontrei]
@@ -74,7 +77,7 @@ flowchart LR
 | ORM            | Prisma 7 com `@prisma/adapter-pg`                                  |
 | Embeddings     | Transformers.js + EmbeddingGemma, rodando localmente               |
 | Respostas      | Groq, modelo `openai/gpt-oss-120b`, via `fetch`                    |
-| Leitura de PDF | unpdf                                                              |
+| Leitura de PDF | unpdf; OCR com tesseract.js, rodando localmente                    |
 | Validação      | Zod                                                                |
 | Qualidade      | Vitest, ESLint, Prettier, commitlint + husky, GitHub Actions       |
 
@@ -163,7 +166,7 @@ tests/                       # Vitest
 
 **1. Envie os PDFs.** Clique na área **Enviar PDFs** ou arraste os arquivos até ela. Cada documento aparece na lista como **Processando** e, em alguns segundos, muda sozinho para **Pronto**. No primeiro envio, o modelo de embeddings é baixado (cerca de 300 MB), então esse demora um pouco mais.
 
-> Se o arquivo não for PDF, estiver vazio ou passar de 20 MB, uma mensagem explica o motivo. PDFs escaneados (só imagem) aparecem com status **Erro** e a mensagem "PDF sem texto extraível".
+> Se o arquivo não for PDF, estiver vazio ou passar de 20 MB, uma mensagem explica o motivo. PDFs escaneados (só imagem) são lidos com OCR e demoram mais: alguns segundos por página. No primeiro, os dados do português para o OCR são baixados (cerca de 2,5 MB). Se nem o OCR encontrar texto, o documento fica com status **Erro** e a mensagem "PDF sem texto legível".
 
 **2. Pergunte.** Escreva a pergunta na caixa de baixo e aperte **Enter** (ou clique em **Perguntar**). **Shift + Enter** quebra a linha. A resposta aparece enquanto é escrita.
 
@@ -187,10 +190,10 @@ Os PDFs e os vetores ficam no seu banco Neon. Os trechos usados em cada pergunta
 
 ## Limitações e próximos passos
 
-- PDFs escaneados (só imagem) não são lidos; precisariam de OCR
+- O OCR depende da qualidade da imagem: digitalizações tortas, manuscritos ou com baixa resolução podem sair com erros
 - Sem login: documentos e conversas ficam visíveis para quem usa a aplicação. O login faz sentido junto com uma hospedagem online
-- Cada pergunta é respondida sozinha: a IA não lê as perguntas anteriores da conversa
-- Possíveis melhorias: OCR, outros formatos (DOCX, TXT), perguntas de acompanhamento na mesma conversa, login, modo 100% offline com um modelo de linguagem local
+- A IA lê só as últimas 3 perguntas da conversa
+- Possíveis melhorias: outros formatos (DOCX, TXT), login, modo 100% offline com um modelo de linguagem local
 
 ---
 
