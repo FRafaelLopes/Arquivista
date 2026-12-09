@@ -1,5 +1,6 @@
 import { getDb } from '../db/client';
 import type { Source } from './answer';
+import type { Turn } from './prompt';
 
 // Conversas salvas no banco: cada pergunta e a sua resposta viram uma Message.
 
@@ -63,6 +64,18 @@ export async function scopeName(documentId: string | undefined): Promise<string 
     select: { name: true },
   });
   return document?.name ?? null;
+}
+
+// As últimas perguntas e respostas da conversa, da mais antiga para a mais nova,
+// para entender perguntas de acompanhamento ("e o valor?").
+export async function recentTurns(conversationId: string, count: number): Promise<Turn[]> {
+  const messages = await getDb().message.findMany({
+    where: { conversationId },
+    orderBy: { createdAt: 'desc' },
+    take: count,
+    select: { question: true, answer: true },
+  });
+  return messages.reverse();
 }
 
 export async function saveMessage(conversationId: string, message: Omit<SavedMessage, 'id'>) {

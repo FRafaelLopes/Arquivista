@@ -1,12 +1,14 @@
 import { embedQuery } from '../ai/embeddings';
-import { streamChat } from '../ai/groq';
+import { completeChat, streamChat } from '../ai/groq';
 import { getEnv } from '../config/env';
 import { getDb } from '../db/client';
 import { searchSimilar, type SimilarChunk } from '../db/vector-store';
-import { buildMessages, formatCitation, NOT_FOUND_ANSWER } from './prompt';
+import { standaloneQuestion } from './followup';
+import { buildMessages, formatCitation, NOT_FOUND_ANSWER, type Turn } from './prompt';
 
-// Fluxo completo de uma pergunta: gerar o vetor da pergunta → buscar os
-// trechos parecidos → (se achar) pedir a resposta ao Groq em streaming.
+// Fluxo completo de uma pergunta: (se a conversa já tiver perguntas) reescrever
+// a pergunta de forma completa → gerar o vetor dela → buscar os trechos parecidos
+// → (se achar) pedir a resposta ao Groq em streaming, junto com a conversa.
 
 // Fonte enviada ao navegador para listar abaixo da resposta (RF07).
 export type Source = {
@@ -28,9 +30,15 @@ export type AnswerDeps = {
   embedQuery: typeof embedQuery;
   searchSimilar: typeof searchSimilar;
   streamChat: typeof streamChat;
+  completeChat: typeof completeChat;
 };
 
-const defaultDeps: AnswerDeps = { embedQuery, searchSimilar, streamChat };
+const defaultDeps: AnswerDeps = { embedQuery, searchSimilar, streamChat, completeChat };
+
+export type AnswerOptions = {
+  documentId?: string; // filtro por documento (RF08)
+  history?: Turn[]; // perguntas anteriores da conversa, da mais antiga para a mais nova
+};
 
 function textStream(text: string): ReadableStream<string> {
   return new ReadableStream({
@@ -63,12 +71,15 @@ function toSource(chunk: SimilarChunk, index: number): Source {
 
 export async function answerQuestion(
   question: string,
-  documentId?: string,
+  { documentId, history = [] }: AnswerOptions = {},
   deps: AnswerDeps = defaultDeps,
 ): Promise<Answer> {
   const env = getEnv();
 
-  const embedding = await deps.embedQuery(question);
+  const searchQuestion = await standaloneQuestion(question, history, (messages) =>
+    deps.completeChat(messages),
+  );
+  const embedding = await deps.embedQuery(searchQuestion);
   const chunks = await deps.searchSimilar(embedding, {
     topK: env.TOP_K,
     minSimilarity: env.MIN_SIMILARITY,
@@ -78,7 +89,7 @@ export async function answerQuestion(
   // Nenhum trecho parecido o bastante: responde direto, sem chamar o modelo (RF09).
   if (chunks.length === 0) return { sources: [], stream: textStream(NOT_FOUND_ANSWER) };
 
-  const stream = await deps.streamChat(buildMessages(question, chunks));
+  const stream = await deps.streamChat(buildMessages(question, chunks, history));
   return { sources: chunks.map(toSource), stream: stream.pipeThrough(normalizeCitations()) };
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { GroqError, sseToText, streamChat } from '../lib/ai/groq';
+import { completeChat, GroqError, sseToText, streamChat } from '../lib/ai/groq';
 
 // Nenhum teste chama a internet: o `fetch` é substituído por respostas falsas.
 
@@ -103,6 +103,26 @@ describe('streamChat', () => {
     await expect(streamChat(messages, { ...config, fetch: fetchMock })).rejects.toMatchObject({
       status: 503,
       message: 'Groq indisponível',
+    });
+  });
+});
+
+describe('completeChat', () => {
+  it('devolve o texto da resposta, sem streaming', async () => {
+    const doFetch = fakeFetch(
+      Response.json({ choices: [{ message: { content: '  Qual é o prazo?  ' } }] }),
+    );
+    await expect(completeChat(messages, { ...config, fetch: doFetch })).resolves.toBe(
+      'Qual é o prazo?',
+    );
+    const body = JSON.parse(String(doFetch.mock.calls[0][1]?.body));
+    expect(body.stream).toBe(false);
+  });
+
+  it('limite estourado vira GroqError 429', async () => {
+    const doFetch = fakeFetch(new Response('{}', { status: 429 }));
+    await expect(completeChat(messages, { ...config, fetch: doFetch })).rejects.toMatchObject({
+      status: 429,
     });
   });
 });

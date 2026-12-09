@@ -35,12 +35,8 @@ function configFromEnv(): GroqConfig {
   return { apiKey: env.GROQ_API_KEY, model: env.GROQ_MODEL };
 }
 
-// Envia as mensagens e devolve a resposta como um fluxo de texto, que chega
-// aos pedaços enquanto o modelo escreve (streaming).
-export async function streamChat(
-  messages: ChatMessage[],
-  config: GroqConfig = configFromEnv(),
-): Promise<ReadableStream<string>> {
+// Faz o pedido ao Groq e transforma falhas em GroqError com o status certo.
+async function postChat(body: object, config: GroqConfig): Promise<Response> {
   const doFetch = config.fetch ?? fetch;
 
   let response: Response;
@@ -51,21 +47,45 @@ export async function streamChat(
         Authorization: `Bearer ${config.apiKey}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({
-        model: config.model,
-        messages,
-        stream: true,
-        temperature: 0.2, // baixa: respostas mais fiéis aos trechos, menos "criativas"
-      }),
+      body: JSON.stringify({ model: config.model, ...body }),
     });
   } catch {
     throw new GroqError(UNAVAILABLE, 503); // sem internet, DNS etc.
   }
 
   if (response.status === 429) throw new GroqError(RATE_LIMITED, 429);
-  if (!response.ok || !response.body) throw new GroqError(UNAVAILABLE, 503); // ex.: chave inválida
+  if (!response.ok) throw new GroqError(UNAVAILABLE, 503); // ex.: chave inválida
+  return response;
+}
+
+// Envia as mensagens e devolve a resposta como um fluxo de texto, que chega
+// aos pedaços enquanto o modelo escreve (streaming).
+export async function streamChat(
+  messages: ChatMessage[],
+  config: GroqConfig = configFromEnv(),
+): Promise<ReadableStream<string>> {
+  const response = await postChat(
+    {
+      messages,
+      stream: true,
+      temperature: 0.2, // baixa: respostas mais fiéis aos trechos, menos "criativas"
+    },
+    config,
+  );
+  if (!response.body) throw new GroqError(UNAVAILABLE, 503);
 
   return response.body.pipeThrough(new TextDecoderStream()).pipeThrough(sseToText());
+}
+
+// Pede uma resposta curta de uma vez só, sem streaming (usada para reescrever perguntas).
+export async function completeChat(
+  messages: ChatMessage[],
+  config: GroqConfig = configFromEnv(),
+): Promise<string> {
+  const response = await postChat({ messages, stream: false, temperature: 0 }, config);
+  const body = await response.json().catch(() => null);
+  const content = body?.choices?.[0]?.message?.content;
+  return typeof content === 'string' ? content.trim() : '';
 }
 
 // O Groq responde no formato SSE (Server-Sent Events): linhas como
