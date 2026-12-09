@@ -52,10 +52,6 @@ export function createConversation(question: string) {
   });
 }
 
-export async function conversationExists(id: string): Promise<boolean> {
-  return (await getDb().conversation.count({ where: { id } })) > 0;
-}
-
 // Nome do documento filtrado, guardado junto da pergunta ("só em edital.pdf").
 export async function scopeName(documentId: string | undefined): Promise<string | null> {
   if (!documentId) return null;
@@ -68,14 +64,19 @@ export async function scopeName(documentId: string | undefined): Promise<string 
 
 // As últimas perguntas e respostas da conversa, da mais antiga para a mais nova,
 // para entender perguntas de acompanhamento ("e o valor?").
-export async function recentTurns(conversationId: string, count: number): Promise<Turn[]> {
-  const messages = await getDb().message.findMany({
-    where: { conversationId },
-    orderBy: { createdAt: 'desc' },
-    take: count,
-    select: { question: true, answer: true },
+// Devolve null se a conversa não existir (uma consulta só ao banco, para as duas coisas).
+export async function recentTurns(conversationId: string, count: number): Promise<Turn[] | null> {
+  const conversation = await getDb().conversation.findUnique({
+    where: { id: conversationId },
+    select: {
+      messages: {
+        orderBy: { createdAt: 'desc' },
+        take: count,
+        select: { question: true, answer: true },
+      },
+    },
   });
-  return messages.reverse();
+  return conversation ? conversation.messages.reverse() : null;
 }
 
 export async function saveMessage(conversationId: string, message: Omit<SavedMessage, 'id'>) {
