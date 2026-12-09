@@ -6,6 +6,7 @@
   "changelog-sections": [
     { "type": "feat", "section": "Funcionalidades" },
     { "type": "fix", "section": "Correções" },
+    { "type": "perf", "section": "Desempenho" },
     { "type": "refactor", "section": "Refatorações" },
     { "type": "docs", "section": "Documentação" },
     { "type": "test", "section": "Testes", "hidden": true },
