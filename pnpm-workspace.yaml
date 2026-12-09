@@ -6,3 +6,5 @@ allowBuilds:
   # binários do Windows/Linux/macOS já vêm no pacote; o script só baixaria extras de GPU (CUDA)
   onnxruntime-node: false
   protobufjs: false
+  # só mostra um pedido de doação (opencollective); o OCR funciona sem ele
+  tesseract.js: false
